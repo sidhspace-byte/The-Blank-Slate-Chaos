@@ -4841,11 +4841,11 @@ Be honest. Be kind. Be sharp. This is the mirror that shows him who he actually 
   callAI(sys, entry+(hist?`History:\n${hist}`:''), 'reload-think','reload-resp','reload-resp-body', null, 'reload');
 }
 
-function readForge() {
+async function readForge() {
   const tools = JSON.parse(localStorage.getItem('dr_forge') || '[]');
+  const out = document.getElementById('forge-read-out');
   if (!tools.length) {
-    document.getElementById('forge-read-out').textContent = 'No tools forged yet.';
-    document.getElementById('forge-read-out').style.display = 'block';
+    if (out) { out.textContent = 'No tools forged yet.'; out.style.display = 'block'; }
     return;
   }
 
@@ -4853,15 +4853,7 @@ function readForge() {
     `[${t.status||'active'}] ${t.name}${t.desc ? ' — ' + t.desc : ''}${t.tags?.length ? ' ('+t.tags.join(', ')+')' : ''}`
   ).join('\n');
 
-  const workerUrl = getWorkerUrlForChamber('forge') || getWorkerUrl();
-  if (!workerUrl) {
-    document.getElementById('forge-read-out').textContent = 'Connect worker to get an AI read.';
-    document.getElementById('forge-read-out').style.display = 'block';
-    return;
-  }
-
-  document.getElementById('forge-read-out').textContent = 'reading your forge…';
-  document.getElementById('forge-read-out').style.display = 'block';
+  if (out) { out.textContent = 'reading your forge…'; out.style.display = 'block'; }
 
   const sys = `You are doing an AI read of the FORGE chamber for ${WHO}.
 
@@ -4875,31 +4867,18 @@ Read the tool inventory and give a diagnostic:
 
 Read it like a craftsman looking at another craftsman's workshop. Direct. No flattery.`;
 
-  fetch(workerUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: getAIModelForChamber('forge'),
-      messages: [
-        { role: 'system', content: sys },
-        { role: 'user', content: `Forge inventory:\n${toolsSummary}` }
-      ],
-      max_tokens: 500
-    })
-  }).then(r => r.json()).then(d => {
-    const groq = d.body || d;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || 'Read unavailable.';
-    document.getElementById('forge-read-out').innerHTML = wrapResp(fmtLocal(reply));
-  }).catch(() => {
-    document.getElementById('forge-read-out').textContent = 'Read failed — check worker connection.';
-  });
+  const r = await AI.ask({ chamber: 'forge', system: sys, user: `Forge inventory:\n${toolsSummary}`, maxTokens: 700 });
+  if (!out) return;
+  if (r.error === 'No Worker URL set') out.textContent = 'Connect worker to get an AI read.';
+  else if (r.error) out.textContent = 'Read failed (' + r.error + ')';
+  else out.innerHTML = wrapResp(fmtLocal(r.text));
 }
 
-function readProjects() {
+async function readProjects() {
   const projects = JSON.parse(localStorage.getItem('dr_projects') || '[]');
+  const out = document.getElementById('projects-read-out');
   if (!projects.length) {
-    document.getElementById('projects-read-out').textContent = 'No projects yet.';
-    document.getElementById('projects-read-out').style.display = 'block';
+    if (out) { out.textContent = 'No projects yet.'; out.style.display = 'block'; }
     return;
   }
 
@@ -4908,15 +4887,7 @@ function readProjects() {
     return `[${p.status||'active'}] ${p.name}${p.desc?' — '+p.desc:''}\n${tasks}`;
   }).join('\n\n');
 
-  const workerUrl = getWorkerUrlForChamber('projects') || getWorkerUrl();
-  if (!workerUrl) {
-    document.getElementById('projects-read-out').textContent = 'Connect worker to get an AI read.';
-    document.getElementById('projects-read-out').style.display = 'block';
-    return;
-  }
-
-  document.getElementById('projects-read-out').textContent = 'reading your projects…';
-  document.getElementById('projects-read-out').style.display = 'block';
+  if (out) { out.textContent = 'reading your projects…'; out.style.display = 'block'; }
 
   const sys = `You are doing an AI read of the PROJECTS chamber for ${WHO}.
 
@@ -4930,24 +4901,11 @@ Read the project list and give a diagnostic:
 
 Don't summarise the list back. Read it. Give him something he can act on.`;
 
-  fetch(workerUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: getAIModelForChamber('projects'),
-      messages: [
-        { role: 'system', content: sys },
-        { role: 'user', content: `Projects:\n${summary}` }
-      ],
-      max_tokens: 500
-    })
-  }).then(r => r.json()).then(d => {
-    const groq = d.body || d;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || 'Read unavailable.';
-    document.getElementById('projects-read-out').innerHTML = wrapResp(fmtLocal(reply));
-  }).catch(() => {
-    document.getElementById('projects-read-out').textContent = 'Read failed — check worker connection.';
-  });
+  const r = await AI.ask({ chamber: 'projects', system: sys, user: `Projects:\n${summary}`, maxTokens: 700 });
+  if (!out) return;
+  if (r.error === 'No Worker URL set') out.textContent = 'Connect worker to get an AI read.';
+  else if (r.error) out.textContent = 'Read failed (' + r.error + ')';
+  else out.innerHTML = wrapResp(fmtLocal(r.text));
 }
 
 
@@ -5949,25 +5907,11 @@ Return:
 
 If no existing formula fits well, derive a new one and label it [NEW].`;
 
-      const res = await fetch(workerUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: getAIModelForChamber('formulas'),
-          messages: [
-            { role: 'system', content: sys },
-            { role: 'user', content: sit }
-          ],
-          max_tokens: 500
-        })
-      });
-      const data = await res.json();
-      const groq = data.body || data;
-      const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || '';
-      if(reply) {
-        { const _t=document.getElementById('form-resp-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(reply)); }
+      const r = await AI.ask({ chamber: 'formulas', system: sys, user: sit, maxTokens: 700 });
+      if (r.text) {
+        { const _t=document.getElementById('form-resp-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(r.text)); }
         if(resp) resp.classList.add('on');
-      } else throw new Error('empty');
+      } else throw new Error(r.error || 'empty');
     } catch(e) {
       // Fallback to local keyword match
       const allFormulas = Object.values(FORMULAS).flat();
@@ -6043,16 +5987,7 @@ async function generateFormulas() {
   if(think) think.classList.add('on');
   if(resp) resp.classList.remove('on');
 
-  const workerUrl = getWorkerUrlForChamber('formulas') || getWorkerUrl();
-  if (!workerUrl) {
-    { const _t=document.getElementById('form-resp-body'); if(_t) _t.textContent='Connect worker to generate formulas.'; }
-    if(resp) resp.classList.add('on');
-    if(think) think.classList.remove('on');
-    return;
-  }
-
   const domain = document.getElementById('form-situation')?.value?.trim() || 'general thinking and decision-making';
-  const customFormulas = JSON.parse(localStorage.getItem('dr_custom_formulas')||'[]');
 
   const sys = `You are generating formulas for ${WHO} — architect, photographer, need-driven learner, non-linear thinker.
 
@@ -6066,28 +6001,14 @@ Stress test: [one condition where it fails]
 
 Make them specific enough to be falsifiable. No generic productivity advice.`;
 
-  try {
-    const res = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: getAIModelForChamber('formulas'),
-        messages: [
-          { role: 'system', content: sys },
-          { role: 'user', content: `Domain: ${domain}` }
-        ],
-        max_tokens: 600
-      })
-    });
-    const data = await res.json();
-    const groq = data.body || data;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || '';
-    { const _t=document.getElementById('form-resp-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(`**Generated formulas — pick what's worth keeping:**\n\n${reply}`)); }
-    if(resp) resp.classList.add('on');
-  } catch(e) {
-    { const _t=document.getElementById('form-resp-body'); if(_t) _t.textContent='Generation failed — check worker connection.'; }
-    if(resp) resp.classList.add('on');
+  const r = await AI.ask({ chamber: 'formulas', system: sys, user: `Domain: ${domain}`, maxTokens: 800 });
+  const _t = document.getElementById('form-resp-body');
+  if (_t) {
+    if (r.error === 'No Worker URL set') _t.textContent = 'Connect worker to generate formulas.';
+    else if (r.error) _t.textContent = 'Generation failed (' + r.error + ')';
+    else _t.innerHTML = wrapResp(fmtLocal(`**Generated formulas — pick what's worth keeping:**\n\n${r.text}`));
   }
+  if(resp) resp.classList.add('on');
   if(think) think.classList.remove('on');
 }
 
@@ -6740,27 +6661,11 @@ async function startSim(){
 
   const workerUrlSim = getWorkerUrlForChamber('sim') || getWorkerUrl();
   if (workerUrlSim) {
-    try {
-      const openSys = `You are roleplaying as the other person in a ${simType2} simulation at ${simDiff} difficulty. Open the scene with ONE short sentence setting the scene, then deliver your opening line — stay in character, no meta-commentary. Context: ${context||'none provided'}.`;
-      const res = await fetch(workerUrlSim, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: getAIModelForChamber('sim'),
-          messages: [{ role: 'system', content: openSys }, { role: 'user', content: 'Begin.' }],
-          max_tokens: 150
-        })
-      });
-      const data = await res.json();
-      const groq = data.body || data;
-      const opening = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || `Let's begin the simulation.`;
-      simHistory.push({role:'assistant',content:opening});
-      addSimMsg(opening,'them');
-    } catch(e) {
-      const opening = `Let's begin. I wanted to talk to you about something important.`;
-      simHistory.push({role:'assistant',content:opening});
-      addSimMsg(opening,'them');
-    }
+    const openSys = `You are roleplaying as the other person in a ${simType2} simulation at ${simDiff} difficulty. Open the scene with ONE short sentence setting the scene, then deliver your opening line — stay in character, no meta-commentary. Context: ${context||'none provided'}.`;
+    const r = await AI.ask({ chamber: 'sim', system: openSys, user: 'Begin.', maxTokens: 200 });
+    const opening = r.text || `Let's begin. I wanted to talk to you about something important.`;
+    simHistory.push({role:'assistant',content:opening});
+    addSimMsg(opening,'them');
   } else {
     const openings = {
       presentation: `You're about to present to the client. I've reviewed the brief — one concern before you start.`,
@@ -6792,28 +6697,12 @@ async function sendSimResponse(){
 
   const workerUrl = getWorkerUrlForChamber('sim') || getWorkerUrl();
   if (workerUrl) {
-    try {
-      const simType2 = SIM_TYPES[simType] || 'Situation';
-      const simSys = `You are roleplaying as the other person in a ${simType2} simulation at ${simDiff} difficulty. Stay in character completely. Respond naturally as that person would — don't break character, don't explain what you're doing. Keep responses short (1-3 sentences). React authentically to what the user says — push back if they're vague, soften if they're direct and clear. Context: ${document.getElementById('sim-context')?.value || 'none provided'}.`;
-      const res = await fetch(workerUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: getAIModelForChamber('sim'),
-          messages: [{ role: 'system', content: simSys }, ...simHistory],
-          max_tokens: 200
-        })
-      });
-      const data = await res.json();
-      const groq = data.body || data;
-      const text = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || 'I need a moment to think about that.';
-      simHistory.push({role:'assistant',content:text});
-      addSimMsg(text,'them');
-    } catch(e) {
-      const text = 'Something came up — give me a second.';
-      simHistory.push({role:'assistant',content:text});
-      addSimMsg(text,'them');
-    }
+    const simType2 = SIM_TYPES[simType] || 'Situation';
+    const simSys = `You are roleplaying as the other person in a ${simType2} simulation at ${simDiff} difficulty. Stay in character completely. Respond naturally as that person would — don't break character, don't explain what you're doing. Keep responses short (1-3 sentences). React authentically to what the user says — push back if they're vague, soften if they're direct and clear. Context: ${document.getElementById('sim-context')?.value || 'none provided'}.`;
+    const r = await AI.ask({ chamber: 'sim', system: simSys, messages: simHistory, maxTokens: 250 });
+    const text = r.text || 'Something came up — give me a second.';
+    simHistory.push({role:'assistant',content:text});
+    addSimMsg(text,'them');
   } else {
     // Fallback to local if no Worker URL
     await localThink(500 + Math.random()*400);
@@ -6850,9 +6739,8 @@ async function endSim(){
 
   const workerUrlEnd = getWorkerUrlForChamber('sim') || getWorkerUrl();
   if (workerUrlEnd) {
-    try {
-      const simTypeName = SIM_TYPES[simType] || 'Situation';
-      const debriefSys = `You are a performance coach inside THE SYSTEM for ${WHO}.
+    const simTypeName = SIM_TYPES[simType] || 'Situation';
+    const debriefSys = `You are a performance coach inside THE SYSTEM for ${WHO}.
 
 SIM chamber debrief. The user just ran a ${simTypeName} simulation at ${simDiff} difficulty — ${simTurnCount} turns.
 
@@ -6868,33 +6756,15 @@ Read the full transcript. Give them a real debrief in three sections:
 
 Direct. Precise. No encouragement for its own sake. Talk like a coach who has read every word.`;
 
-      const res = await fetch(workerUrlEnd, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: getAIModelForChamber('sim'),
-          messages: [
-            { role: 'system', content: debriefSys },
-            { role: 'user', content: transcript }
-          ],
-          max_tokens: 700
-        })
-      });
-      const d = await res.json();
-      const groq = d.body || d;
-      const debriefText = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || localSimDebrief();
-      { const _t=document.getElementById('sim-feedback-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(debriefText)); }
-      { const _t=document.getElementById('sim-feedback'); if(_t) _t.style.display='block'; }
-      const simLog=JSON.parse(localStorage.getItem('dr_simlog')||'[]');
-      const simEntry={date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'}),type:SIM_TYPES[simType],diff:simDiff,turns:simTurnCount,feedback:debriefText.slice(0,120),fullFeedback:debriefText,transcript};
-      simLog.unshift(simEntry); if(simLog.length>30) simLog.pop();
-      localStorage.setItem('dr_simlog',JSON.stringify(simLog));
-      renderSimLog(); feedSimToIntelligence(simEntry, transcript, debriefText);
-    } catch(e) {
-      const debriefText = localSimDebrief();
-      { const _t=document.getElementById('sim-feedback-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(debriefText)); }
-      { const _t=document.getElementById('sim-feedback'); if(_t) _t.style.display='block'; }
-    }
+    const r = await AI.ask({ chamber: 'sim', system: debriefSys, user: transcript, maxTokens: 850 });
+    const debriefText = r.text || localSimDebrief();
+    { const _t=document.getElementById('sim-feedback-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(debriefText)); }
+    { const _t=document.getElementById('sim-feedback'); if(_t) _t.style.display='block'; }
+    const simLog=JSON.parse(localStorage.getItem('dr_simlog')||'[]');
+    const simEntry={date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'}),type:SIM_TYPES[simType],diff:simDiff,turns:simTurnCount,feedback:debriefText.slice(0,120),fullFeedback:debriefText,transcript};
+    simLog.unshift(simEntry); if(simLog.length>30) simLog.pop();
+    localStorage.setItem('dr_simlog',JSON.stringify(simLog));
+    renderSimLog(); feedSimToIntelligence(simEntry, transcript, debriefText);
   } else {
     const debriefText = localSimDebrief();
     { const _t=document.getElementById('sim-feedback-body'); if(_t) _t.innerHTML=wrapResp(fmtLocal(debriefText)); }
@@ -8440,20 +8310,13 @@ Read his situation and give a lens read in four parts:
 
 Talk directly. He knows the lenses.`;
 
-  try {
-    const res = await fetch(workerUrl, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: getAIModelForChamber(ch), messages: [{ role:'system', content:sys }, { role:'user', content:sit }], max_tokens: 500 })
-    });
-    const data = await res.json();
-    const groq = data.body || data;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || 'Lens read unavailable.';
-    if (bodyEl) bodyEl.innerHTML = wrapResp(fmtLocal(reply));
-    if (respEl) respEl.classList.add('on');
-  } catch(e) {
-    if (bodyEl) bodyEl.textContent = 'Lens read failed — check worker connection.';
-    if (respEl) respEl.classList.add('on');
+  const r = await AI.ask({ chamber: 'lens', system: sys, user: sit, maxTokens: 700 });
+  if (bodyEl) {
+    if (r.error === 'No Worker URL set') bodyEl.textContent = 'Connect worker to run a lens read.';
+    else if (r.error) bodyEl.textContent = 'Lens read failed (' + r.error + ')';
+    else bodyEl.innerHTML = wrapResp(fmtLocal(r.text));
   }
+  if (respEl) respEl.classList.add('on');
   if (thinkEl) thinkEl.classList.remove('on');
 }
 
@@ -8466,7 +8329,6 @@ async function runLensRead() {
   if(think) think.classList.add('on');
   if(resp) resp.classList.remove('on');
 
-  const workerUrl = getWorkerUrlForChamber('lens') || getWorkerUrl();
   const lensContext = Object.entries(LENS_LIBRARY).map(([key, l]) =>
     `${key.toUpperCase()} (${l.name}): ${l.strength} | Weakness: ${l.weakness} | Signal: ${l.life_signal}`
   ).join('\n');
@@ -8513,31 +8375,19 @@ Clear call. His choice, AI's choice, or a sequence. Why.`;
     userMsg = `Situation: ${sit}\n\nLens I want to run this through: ${(LENS_LIBRARY[chosenLens] && LENS_LIBRARY[chosenLens].name) || chosenLens || 'not specified'}`;
   }
 
-  if (!workerUrl) {
-    if(body) body.textContent = 'Connect worker to run a lens read.';
-    if(resp) resp.classList.add('on');
-    if(think) think.classList.remove('on');
-    return;
-  }
-
-  try {
-    const res = await fetch(workerUrl, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: getAIModelForChamber('lens'), messages: [{ role:'system', content:sys }, { role:'user', content:userMsg }], max_tokens: 600 })
-    });
-    const data = await res.json();
-    const groq = data.body || data;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || 'Lens read unavailable.';
-    if(body) body.innerHTML = wrapResp(fmtLocal(reply));
-    if(resp) resp.classList.add('on');
-    lensHistory.unshift({ mode: lensReadMode, lens: statedLens || chosenLens, situation: sit.slice(0,100), date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'}), ts: Date.now() });
+  const r = await AI.ask({ chamber: 'lens', system: sys, user: userMsg, maxTokens: 800 });
+  if (r.error === 'No Worker URL set') {
+    if (body) body.textContent = 'Connect worker to run a lens read.';
+  } else if (r.error) {
+    if (body) body.textContent = 'Lens read failed (' + r.error + ')';
+  } else {
+    if (body) body.innerHTML = wrapResp(fmtLocal(r.text));
+    lensHistory.unshift({ mode: lensReadMode, lens: statedLens || chosenLens, situation: sit.slice(0,100), fullSituation: sit, reply: r.text, date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'}), ts: Date.now() });
     if (lensHistory.length > 100) lensHistory.pop();
     localStorage.setItem('dr_lens_history', JSON.stringify(lensHistory));
     renderLensPattern();
-  } catch(e) {
-    if(body) body.textContent = 'Lens read failed — check worker connection.';
-    if(resp) resp.classList.add('on');
   }
+  if(resp) resp.classList.add('on');
   if(think) think.classList.remove('on');
 }
 
@@ -8657,36 +8507,28 @@ Your job: identify what's wrong with the current rig for what they were trying t
 
   const msg = `What I was trying to achieve and what the chaos is about: ${input}`;
 
-  const workerUrl = getWorkerUrlForChamber('lens');
-  const model     = getAIModelForChamber('lens');
-  if (!workerUrl) {
-    if (thinking) thinking.style.display = 'none';
-    if (output)   { output.style.display = 'block'; output.textContent = 'No worker URL set. Go to AI settings in this chamber.'; }
-    return;
-  }
-
-  try {
-    const res  = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 600, messages: [{ role: 'user', content: `${sys}\n\n${msg}` }] }),
-    });
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content || 'No response.';
-    if (thinking) thinking.style.display = 'none';
-    if (output)   { output.style.display = 'block'; output.innerHTML = text.replace(/\n/g,'<br>'); }
-  } catch (err) {
-    if (thinking) thinking.style.display = 'none';
-    if (output)   { output.style.display = 'block'; output.textContent = 'Worker error: ' + err.message; }
+  const r = await AI.ask({ chamber: 'lens', system: sys, user: msg, maxTokens: 700 });
+  if (thinking) thinking.style.display = 'none';
+  if (output) {
+    output.style.display = 'block';
+    if (r.error === 'No Worker URL set') output.textContent = 'No worker URL set. Go to AI settings in this chamber.';
+    else if (r.error) output.textContent = 'Worker error: ' + r.error;
+    else output.innerHTML = wrapResp(fmtLocal(r.text));
   }
 }
 // #endregion CHAMBER: lens
 
 // ── RIG CHAT ─────────────────────────────────────────────────────
-let rigChatHistory = [];
+const RIG_CHAT_KEY = 'dr_rig_chat';
+let rigChatHistory = (() => { try { return JSON.parse(localStorage.getItem(RIG_CHAT_KEY) || '[]'); } catch { return []; } })();
+
+function saveRigChatHistory() {
+  try { localStorage.setItem(RIG_CHAT_KEY, JSON.stringify(rigChatHistory.slice(-40))); } catch (e) {}
+}
 
 function clearRigChat() {
   rigChatHistory = [];
+  saveRigChatHistory();
   const el = document.getElementById('rig-chat-history');
   if (el) el.innerHTML = '';
 }
@@ -8702,6 +8544,12 @@ function appendRigChatBubble(role, text) {
   el.scrollTop = el.scrollHeight;
 }
 
+(function restoreRigChat() {
+  const el = document.getElementById('rig-chat-history');
+  if (!el || !rigChatHistory.length) return;
+  rigChatHistory.forEach(m => appendRigChatBubble(m.role === 'user' ? 'user' : 'ai', m.content));
+})();
+
 async function sendRigChat() {
   const input = document.getElementById('rig-chat-input');
   const msg   = input?.value?.trim();
@@ -8710,6 +8558,7 @@ async function sendRigChat() {
 
   appendRigChatBubble('user', msg);
   rigChatHistory.push({ role: 'user', content: msg });
+  saveRigChatHistory();
 
   const thinking = document.getElementById('rig-chat-thinking');
   if (thinking) { thinking.style.display = 'block'; thinking.textContent = 'reading the situation…'; }
@@ -8725,30 +8574,17 @@ ${rigSummary}
 
 Discuss like a DP (director of photography) before a shoot — direct, specific, ask what they need to know, push back when the framing is imprecise. Don't over-explain. Ask one question if you need to before giving a recommendation.`;
 
-  const workerUrl = getWorkerUrlForChamber('lens');
-  const model     = getAIModelForChamber('lens');
-  if (!workerUrl) {
-    if (thinking) thinking.style.display = 'none';
-    appendRigChatBubble('ai', 'No worker URL set. Go to AI settings in this chamber.');
-    rigChatHistory.push({ role: 'assistant', content: 'No worker URL set.' });
-    return;
-  }
-
-  try {
-    const messages = [{ role: 'user', content: sys }, ...rigChatHistory];
-    const res  = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 700, messages }),
-    });
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content || 'No response.';
-    if (thinking) thinking.style.display = 'none';
-    appendRigChatBubble('ai', text);
-    rigChatHistory.push({ role: 'assistant', content: text });
-  } catch (err) {
-    if (thinking) thinking.style.display = 'none';
-    appendRigChatBubble('ai', 'Worker error: ' + err.message);
+  const r = await AI.ask({ chamber: 'lens', system: sys, messages: rigChatHistory, maxTokens: 800 });
+  if (thinking) thinking.style.display = 'none';
+  if (r.error) {
+    const errText = r.error === 'No Worker URL set' ? 'No worker URL set. Go to AI settings in this chamber.' : 'Worker error: ' + r.error;
+    appendRigChatBubble('ai', errText);
+    rigChatHistory.pop();
+    saveRigChatHistory();
+  } else {
+    appendRigChatBubble('ai', r.text);
+    rigChatHistory.push({ role: 'assistant', content: r.text });
+    saveRigChatHistory();
   }
 }
 
@@ -8983,25 +8819,10 @@ ${recentLog || 'First rep on record.'}
 
 Speak like a coach who knows their patterns. Short. Direct. No fluff.`;
 
-    try {
-      const res = await fetch(workerUrlTrain, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: getAIModelForChamber('train'),
-          messages: [
-            { role: 'system', content: trainSys },
-            { role: 'user', content: repSummary }
-          ],
-          max_tokens: 400
-        })
-      });
-      const d = await res.json();
-      const groq = d.body || d;
-      const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || '';
-      if (feedbackBody) feedbackBody.innerHTML = wrapResp(fmtLocal(reply || 'Rep logged.'));
-    } catch(e) {
-      if (feedbackBody) feedbackBody.textContent = 'Rep saved — AI feedback unavailable.';
+    const r = await AI.ask({ chamber: 'train', system: trainSys, user: repSummary, maxTokens: 550 });
+    if (feedbackBody) {
+      if (r.text) feedbackBody.innerHTML = wrapResp(fmtLocal(r.text));
+      else feedbackBody.textContent = r.error ? 'Rep saved — ' + r.error : 'Rep logged.';
     }
   }
 }
@@ -9011,12 +8832,6 @@ async function generateTrainSession() {
   const feedbackBody = document.getElementById('train-ai-feedback-body');
   if (feedbackEl) feedbackEl.style.display = 'block';
   if (feedbackBody) feedbackBody.textContent = 'designing your session…';
-
-  const workerUrl = getWorkerUrlForChamber('train') || getWorkerUrl();
-  if (!workerUrl) {
-    if (feedbackBody) feedbackBody.textContent = 'Connect worker to generate a session.';
-    return;
-  }
 
   // Get current skill tab
   const on = document.querySelector('#ex-tabs .ex-tab.on');
@@ -9044,25 +8859,11 @@ ${recentLog || 'No previous reps.'}
 
 Be specific to who this person is. An architect's eye, a photographer's precision, non-linear pattern recognition — these are assets to design around.`;
 
-  try {
-    const res = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: getAIModelForChamber('train'),
-        messages: [
-          { role: 'system', content: sys },
-          { role: 'user', content: `Design a ${skill} session for today.` }
-        ],
-        max_tokens: 500
-      })
-    });
-    const d = await res.json();
-    const groq = d.body || d;
-    const reply = groq.choices?.[0]?.message?.content || groq.choices?.[0]?.message?.reasoning || '';
-    if (feedbackBody) feedbackBody.innerHTML = wrapResp(fmtLocal(reply || 'Session generation unavailable.'));
-  } catch(e) {
-    if (feedbackBody) feedbackBody.textContent = 'Session generation failed — check worker connection.';
+  const r = await AI.ask({ chamber: 'train', system: sys, user: `Design a ${skill} session for today.`, maxTokens: 650 });
+  if (feedbackBody) {
+    if (r.error === 'No Worker URL set') feedbackBody.textContent = 'Connect worker to generate a session.';
+    else if (r.error) feedbackBody.textContent = 'Session generation failed (' + r.error + ')';
+    else feedbackBody.innerHTML = wrapResp(fmtLocal(r.text));
   }
 }
 
@@ -11007,29 +10808,17 @@ async function generateAnchorWord() {
   const thinking = document.getElementById('anchor-word-thinking');
   if (thinking) { thinking.style.display = 'block'; thinking.textContent = 'finding the word…'; }
 
-  const workerUrl = getWorkerUrlForChamber('load') || getWorkerUrl();
-  const model     = getAIModelForChamber('load');
-  if (!workerUrl) {
-    if (thinking) { thinking.textContent = 'no worker URL — set it in AI settings'; setTimeout(() => thinking.style.display='none', 3000); }
-    return;
-  }
-
   const sys = `You are an anchor word generator. The user has described a situation or feeling. Give them ONE word that collapses the overload into something grippable — a word their mind can hold onto as an anchor point. The word doesn't have to be perfectly accurate. It just has to be gripable. It can be a noun, a verb, an adjective, or even an abstract concept. Respond with ONLY the single word. Nothing else. No punctuation, no explanation.`;
 
-  try {
-    const res  = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 10, messages: [{ role: 'user', content: `${sys}\n\nSituation: ${situation}` }] }),
-    });
-    const data = await res.json();
-    const word = (data.choices?.[0]?.message?.content || '').trim().split(/\s+/)[0].replace(/[^a-zA-ZÀ-ÿ]/g,'');
-    if (thinking) thinking.style.display = 'none';
-    if (word) displayAnchorWord(word, 'ai');
-    else if (thinking) { thinking.style.display='block'; thinking.textContent='no word returned — try again'; setTimeout(()=>thinking.style.display='none',2000); }
-  } catch (err) {
-    if (thinking) { thinking.textContent = 'error: ' + err.message; setTimeout(() => thinking.style.display='none', 3000); }
+  const r = await AI.ask({ chamber: 'load', system: sys, user: `Situation: ${situation}`, maxTokens: 40 });
+  if (thinking) thinking.style.display = 'none';
+  if (r.error) {
+    if (thinking) { thinking.style.display = 'block'; thinking.textContent = r.error === 'No Worker URL set' ? 'no worker URL — set it in AI settings' : 'error: ' + r.error; setTimeout(() => thinking.style.display = 'none', 3000); }
+    return;
   }
+  const word = r.text.trim().split(/\s+/)[0].replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  if (word) displayAnchorWord(word, 'ai');
+  else if (thinking) { thinking.style.display = 'block'; thinking.textContent = 'no word returned — try again'; setTimeout(() => thinking.style.display = 'none', 2000); }
 }
 
 function saveAnchorWord() {
@@ -11154,50 +10943,39 @@ Respond ONLY in this JSON format, nothing else:
   "how": "One sentence — how to apply it"
 }`;
 
-  const workerUrl = getWorkerUrlForChamber('formulas');
-  const model     = getAIModelForChamber('formulas');
-  if (!workerUrl) {
-    if (thinking) thinking.style.display = 'none';
-    if (output)   { output.style.display = 'block'; output.innerHTML = '<div style="color:var(--ink-4);font-size:12px;">No worker URL set. Open AI settings in this chamber.</div>'; }
+  const r = await AI.ask({ chamber: 'formulas', system: sys, user: `Domain: ${domain}`, maxTokens: 700 });
+  if (thinking) thinking.style.display = 'none';
+  if (r.error) {
+    if (output) {
+      output.style.display = 'block';
+      output.innerHTML = r.error === 'No Worker URL set'
+        ? '<div style="color:var(--ink-4);font-size:12px;">No worker URL set. Open AI settings in this chamber.</div>'
+        : `<div style="font-size:12px;color:var(--ink-4);">Error: ${System.esc(r.error)}</div>`;
+    }
     return;
   }
-
-  try {
-    const res  = await fetch(workerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 600, messages: [{ role: 'user', content: `${sys}\n\nDomain: ${domain}` }] }),
-    });
-    const data = await res.json();
-    let text = data.choices?.[0]?.message?.content || '';
-    text = text.replace(/```json|```/g,'').trim();
-    let f;
-    try { f = JSON.parse(text); } catch { 
-      if (thinking) thinking.style.display = 'none';
-      if (output)   { output.style.display = 'block'; output.innerHTML = `<div style="font-size:12px;color:var(--ink-3);line-height:1.7;">${text.replace(/\n/g,'<br>')}</div>`; }
-      return;
-    }
-    if (thinking) thinking.style.display = 'none';
-    if (output) {
-      _lastGeneratedFormula = f;
-      output.style.display = 'block';
-      output.innerHTML = `
-        <div style="border:1px solid rgba(var(--form-rgb,180,140,90),0.3);padding:16px 20px;background:rgba(180,140,90,0.02);">
-          <div style="font-family:'DM Mono',monospace;font-size:14px;color:var(--ink);margin-bottom:4px;">${f.name||''}</div>
-          <div style="font-size:18px;color:var(--form);letter-spacing:0.05em;margin:10px 0 14px;font-family:'DM Mono',monospace;">${f.equation||''}</div>
-          ${f.variables?.length ? `
-            <div style="margin-bottom:12px;">
-              <div style="font-size:7px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-4);margin-bottom:6px;">Variables</div>
-              ${f.variables.map(v=>`<div style="font-size:11px;color:var(--ink-3);line-height:1.8;"><span style="color:var(--form);font-family:'DM Mono',monospace;">${v.symbol}</span> — ${v.meaning}</div>`).join('')}
-            </div>` : ''}
-          ${f.when ? `<div style="font-size:11px;color:var(--ink-3);margin-bottom:6px;line-height:1.6;"><span style="color:var(--ink-4);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;">When — </span>${f.when}</div>` : ''}
-          ${f.how  ? `<div style="font-size:11px;color:var(--ink-3);line-height:1.6;"><span style="color:var(--ink-4);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;">How — </span>${f.how}</div>` : ''}
-          <button class="btn" onclick="addGeneratedFormula()" style="border-color:var(--form);color:var(--form);margin-top:14px;">+ Add to inventory</button>
-        </div>`;
-    }
-  } catch (err) {
-    if (thinking) thinking.style.display = 'none';
-    if (output)   { output.style.display = 'block'; output.innerHTML = `<div style="font-size:12px;color:var(--ink-4);">Error: ${err.message}</div>`; }
+  let text = r.text.replace(/```json|```/g,'').trim();
+  let f;
+  try { f = JSON.parse(text); } catch {
+    if (output) { output.style.display = 'block'; output.innerHTML = `<div style="font-size:12px;color:var(--ink-3);line-height:1.7;">${text.replace(/\n/g,'<br>')}</div>`; }
+    return;
+  }
+  if (output) {
+    _lastGeneratedFormula = f;
+    output.style.display = 'block';
+    output.innerHTML = `
+      <div style="border:1px solid rgba(var(--form-rgb,180,140,90),0.3);padding:16px 20px;background:rgba(180,140,90,0.02);">
+        <div style="font-family:'DM Mono',monospace;font-size:14px;color:var(--ink);margin-bottom:4px;">${f.name||''}</div>
+        <div style="font-size:18px;color:var(--form);letter-spacing:0.05em;margin:10px 0 14px;font-family:'DM Mono',monospace;">${f.equation||''}</div>
+        ${f.variables?.length ? `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:7px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-4);margin-bottom:6px;">Variables</div>
+            ${f.variables.map(v=>`<div style="font-size:11px;color:var(--ink-3);line-height:1.8;"><span style="color:var(--form);font-family:'DM Mono',monospace;">${v.symbol}</span> — ${v.meaning}</div>`).join('')}
+          </div>` : ''}
+        ${f.when ? `<div style="font-size:11px;color:var(--ink-3);margin-bottom:6px;line-height:1.6;"><span style="color:var(--ink-4);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;">When — </span>${f.when}</div>` : ''}
+        ${f.how  ? `<div style="font-size:11px;color:var(--ink-3);line-height:1.6;"><span style="color:var(--ink-4);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;">How — </span>${f.how}</div>` : ''}
+        <button class="btn" onclick="addGeneratedFormula()" style="border-color:var(--form);color:var(--form);margin-top:14px;">+ Add to inventory</button>
+      </div>`;
   }
 }
 
@@ -11242,6 +11020,8 @@ DR_KEYS.push('dr_arsenal_flow');
 DR_KEYS.push('dr_arsenal_archive');
 DR_KEYS.push('dr_ars_log');
 DR_KEYS.push('dr_ars_chain');
+DR_KEYS.push('dr_ai_history');
+DR_KEYS.push('dr_rig_chat');
 
 // ── KV SYNC SYSTEM ──────────────────────────────────────────────
 // Syncs content data (DR_KEYS) to Cloudflare KV via the worker.
@@ -11642,7 +11422,17 @@ function restoreScannedModels() {
 const AI_STATES_KEY = 'dr_ai_states'; // which chambers have AI on
 
 // Per-chamber conversation history
-const aiHistory = {};
+const AI_HIST_KEY = 'dr_ai_history';
+const aiHistory = (() => { try { return JSON.parse(localStorage.getItem(AI_HIST_KEY) || '{}'); } catch { return {}; } })();
+function saveAIHistory() {
+  try {
+    const trimmed = {};
+    Object.keys(aiHistory).forEach(k => {
+      if (Array.isArray(aiHistory[k]) && aiHistory[k].length) trimmed[k] = aiHistory[k].slice(-30);
+    });
+    localStorage.setItem(AI_HIST_KEY, JSON.stringify(trimmed));
+  } catch (e) {}
+}
 
 // Chamber context prompts — what the AI knows it's inside
 const AI_CHAMBER_CONTEXT = {
@@ -11741,15 +11531,24 @@ function aiKeyDown(e, ch) {
 
 function clearAIChat(ch) {
   aiHistory[ch] = [];
+  saveAIHistory();
   const msgsEl = document.getElementById('ai-msgs-' + ch);
-  msgsEl.innerHTML = '';
+  if (msgsEl) msgsEl.innerHTML = '';
 }
 
 function appendAIMsg(ch, role, text, isThinking) {
   const msgsEl = document.getElementById('ai-msgs-' + ch);
+  if (!msgsEl) return null;
   const div = document.createElement('div');
   div.className = 'ai-msg' + (isThinking ? ' thinking' : '');
-  div.innerHTML = `<div class="ai-msg-role ${role === 'assistant' ? 'ai' : ''}">${role === 'assistant' ? 'AI' : 'you'}</div><div class="ai-msg-body ${role === 'assistant' ? 'ai' : ''}">${text}</div>`;
+  const roleDiv = document.createElement('div');
+  roleDiv.className = 'ai-msg-role' + (role === 'assistant' ? ' ai' : '');
+  roleDiv.textContent = role === 'assistant' ? 'AI' : 'you';
+  const bodyDiv = document.createElement('div');
+  bodyDiv.className = 'ai-msg-body' + (role === 'assistant' ? ' ai' : '');
+  bodyDiv.textContent = text;
+  div.appendChild(roleDiv);
+  div.appendChild(bodyDiv);
   msgsEl.appendChild(div);
   msgsEl.scrollTop = msgsEl.scrollHeight;
   return div;
@@ -11775,6 +11574,7 @@ async function sendAIChat(ch) {
   // Add user message to UI + history
   appendAIMsg(ch, 'user', text);
   aiHistory[ch].push({ role: 'user', content: text });
+  saveAIHistory();
   inputEl.value = '';
   sendBtn.disabled = true;
   statusEl.className = 'ai-status';
@@ -11793,28 +11593,32 @@ Be precise, plain, and direct. Short paragraphs. No bullet points unless explici
 
   const r = await AI.ask({ chamber: ch, system: sys, messages: aiHistory[ch], maxTokens: 800 });
   if (r.error) {
-    thinkingDiv.remove();
+    if (thinkingDiv) thinkingDiv.remove();
     statusEl.className = 'ai-status err';
     statusEl.textContent = r.error;
     aiHistory[ch].pop(); // remove failed user msg
+    saveAIHistory();
   } else {
     const reply = r.text;
     aiHistory[ch].push({ role: 'assistant', content: reply });
-    thinkingDiv.querySelector('.ai-msg-body').textContent = reply;
-    thinkingDiv.classList.remove('thinking');
-    thinkingDiv.querySelector('.ai-msg-role').classList.add('ai');
-    thinkingDiv.querySelector('.ai-msg-body').classList.add('ai');
+    saveAIHistory();
+    if (thinkingDiv) {
+      thinkingDiv.querySelector('.ai-msg-body').textContent = reply;
+      thinkingDiv.classList.remove('thinking');
+      thinkingDiv.querySelector('.ai-msg-role').classList.add('ai');
+      thinkingDiv.querySelector('.ai-msg-body').classList.add('ai');
+    }
     statusEl.className = 'ai-status ok';
     statusEl.textContent = 'connected';
     const msgsEl = document.getElementById('ai-msgs-' + ch);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
   sendBtn.disabled = false;
   inputEl.focus();
 }
 
-// Restore AI toggle states on load
+// Restore AI toggle states & saved chat bubbles on load
 (function restoreAIPanels() {
   const states = getAIStates();
   if (states['sim'] === undefined) states['sim'] = true;
@@ -11823,7 +11627,7 @@ Be precise, plain, and direct. Short paragraphs. No bullet points unless explici
   // Restore scanned models first (replaces hardcoded options if available)
   restoreScannedModels();
 
-  // Restore each chamber's URL input, scope button, and model select
+  // Restore each chamber's URL input, scope button, model select, and saved messages
   document.querySelectorAll('[id^="ai-url-"]').forEach(inp => {
     const ch = inp.id.replace('ai-url-', '');
     inp.value = getWorkerUrlForChamber(ch);
@@ -11838,6 +11642,12 @@ Be precise, plain, and direct. Short paragraphs. No bullet points unless explici
     const modelSel = document.getElementById('ai-model-' + ch);
     if (modelSel) modelSel.value = getAIModelForChamber(ch);
     updateChamberStatus(ch);
+
+    // Restore persisted AI conversation bubbles for this chamber
+    const saved = aiHistory[ch];
+    if (Array.isArray(saved) && saved.length) {
+      saved.forEach(m => appendAIMsg(ch, m.role === 'assistant' ? 'assistant' : 'user', m.content));
+    }
   });
 
   Object.entries(states).forEach(([ch, on]) => {
@@ -11879,18 +11689,39 @@ const System = (() => {
 System.registerChamber = function (def) {
   const id = def.id;
   System.chambers[id] = Object.assign(
-    { input: null, resp: id + '-resp-body', aiInput: 'ai-input-' + id, onEnter: null, persist: [], handoffs: [] },
+    { input: null, resp: id + '-resp-body', aiInput: 'ai-input-' + id, onEnter: null, persist: [], handoffs: [], getOutput: null },
     System.chambers[id] || {}, def);
   return System.chambers[id];
 };
-[ { id: 'load', input: 'load-in', handoffs: [{ to: 'map' }, { to: 'aim' }] },
-  { id: 'map', input: 'map-sit', handoffs: [{ to: 'aim' }] },
-  { id: 'aim', input: 'aim-in', handoffs: [{ to: 'fire' }] },
-  { id: 'fire', input: 'fire-in' },
-  { id: 'reload', input: 'reload-in' },
-  { id: 'sim', input: 'sim-context' },
-  { id: 'formulas', input: 'form-situation' },
-  { id: 'train' }, { id: 'wiring' }, { id: 'projects' }, { id: 'forge' }, { id: 'lens' }
+System.allChambers = function () {
+  const seen = new Set();
+  const out = [];
+  if (typeof ORB !== 'undefined' && Array.isArray(ORB.nodes)) {
+    ORB.nodes.forEach(n => {
+      if (!n || !n.id || seen.has(n.id)) return;
+      seen.add(n.id);
+      out.push({ id: n.id, label: n.label || (CHAMBER_NAMES && CHAMBER_NAMES[n.id]) || n.id });
+    });
+  }
+  Object.keys(System.chambers).forEach(id => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    out.push({ id, label: (CHAMBER_NAMES && CHAMBER_NAMES[id]) || id });
+  });
+  return out;
+};
+[ { id: 'load', input: 'load-in', resp: 'load-resp-body', handoffs: [{ to: 'map' }, { to: 'aim' }] },
+  { id: 'map', input: 'map-sit', resp: 'map-resp-body', handoffs: [{ to: 'aim' }] },
+  { id: 'aim', input: 'aim-in', resp: 'aim-resp-body', handoffs: [{ to: 'fire' }] },
+  { id: 'fire', input: 'fire-in', resp: 'fire-resp-body' },
+  { id: 'reload', input: 'reload-in', resp: 'reload-resp-body' },
+  { id: 'sim', input: 'sim-context', resp: 'sim-feedback-body' },
+  { id: 'formulas', input: 'form-situation', resp: 'form-resp-body' },
+  { id: 'train', input: 'ex-in-0', resp: 'train-ai-feedback-body' },
+  { id: 'wiring', input: 'obs-input', resp: 'wiring-resp-body' },
+  { id: 'projects', input: 'proj-new-desc', resp: 'projects-read-out' },
+  { id: 'forge', input: 'fg-new-desc', resp: 'forge-read-out' },
+  { id: 'lens', input: 'lens-sit-in', resp: 'lens-read-body' }
 ].forEach(d => System.registerChamber(d));
 
 // ── Router: every chamber gets a link (#/aim), back button steps through chambers ──
@@ -11945,19 +11776,34 @@ window.addEventListener('popstate', () => {
 
 // ── AI client ───────────────────────────────────────────────────────────────
 // One place for: URL + model resolution, HTTP status check, response-shape
-// normalising (body/choices), and reasoning-model token budgets. Never returns
-// the model's reasoning as the answer. Resolves to { text, error, status, model }.
+// normalising (body/choices), reasoning-model token budgets, carried-context
+// injection, and guaranteed reply logging. Resolves to { text, error, status, model }.
 const AI = {
   // reasoning models spend max_tokens thinking first — a small cap leaves `content` empty
   isReasoning(model) { return /gpt-oss|qwen|compound|deepseek-r1|reason|think|\bo[13]\b/i.test(String(model || '')); },
   tokens(model, wanted) { wanted = wanted || 1000; return AI.isReasoning(model) ? Math.max(wanted, 3000) : wanted; },
   async ask({ chamber, system, user, messages, maxTokens }) {
-    const url = getWorkerUrlForChamber(chamber) || getWorkerUrl();
+    const ch = chamber || (typeof D !== 'undefined' ? D.chamber : '');
+    const url = getWorkerUrlForChamber(ch) || getWorkerUrl();
     if (!url) return { text: '', error: 'No Worker URL set' };
-    const model = getAIModelForChamber(chamber);
+    const model = getAIModelForChamber(ch);
     const msgs = [];
     if (system) msgs.push({ role: 'system', content: system });
-    if (messages) msgs.push(...messages); else if (user != null) msgs.push({ role: 'user', content: String(user) });
+    if (messages) msgs.push(...messages.map(m => Object.assign({}, m)));
+    else if (user != null) msgs.push({ role: 'user', content: String(user) });
+
+    // Capture the clean user prompt before injecting carried-memory block
+    const lastUser = [...msgs].reverse().find(m => m && m.role === 'user' && typeof m.content === 'string');
+    const cleanUserText = typeof arsCleanUser === 'function' ? arsCleanUser(lastUser ? lastUser.content : '') : (lastUser ? lastUser.content : '');
+
+    // Inject carried context if active for this chamber
+    const carrying = typeof arsCarry !== 'undefined' && arsCarry && ch && ch === arsCarry.to;
+    const carryEntryId = carrying ? arsCarry.entryId : null;
+    if (carrying && msgs[0] && typeof msgs[0].content === 'string' && msgs[0].content.indexOf('CARRIED FROM') !== 0 && typeof arsCarryBlock === 'function') {
+      const blk = arsCarryBlock();
+      if (blk) msgs[0].content = blk + '\n\n' + msgs[0].content;
+    }
+
     let res, data;
     try {
       res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -11976,6 +11822,9 @@ const AI = {
     if (!text) {
       const why = choice && choice.finish_reason === 'length' ? 'model ran out of tokens before answering (reasoning model?)' : 'empty reply';
       return { text: '', error: why, status: res.status, model };
+    }
+    if (typeof arsRecordReply === 'function') {
+      try { arsRecordReply(ch, cleanUserText, text, carryEntryId); } catch (e) {}
     }
     return { text, error: null, status: res.status, model };
   }
@@ -12174,6 +12023,16 @@ function arsGrabAI(ch) {
   const resp = document.getElementById(System.chambers[ch] ? System.chambers[ch].resp : ch + '-resp-body');
   const rt = resp && resp.offsetParent !== null ? resp.innerText.trim() : '';
   if (rt) return rt;
+  if (ch === 'lens') {
+    const recal = document.getElementById('recal-output');
+    if (recal && recal.offsetParent !== null && recal.innerText.trim()) return recal.innerText.trim();
+    const rigMsgs = [...document.querySelectorAll('#rig-chat-history > div')];
+    if (rigMsgs.length) return rigMsgs[rigMsgs.length - 1].innerText.trim();
+  }
+  if (ch === 'sim') {
+    const simMsgs = [...document.querySelectorAll('#sim-messages > div')];
+    if (simMsgs.length) return simMsgs.map(m => m.innerText.trim()).filter(Boolean).slice(-6).join('\n');
+  }
   const msgs = [...document.querySelectorAll('#ai-msgs-' + ch + ' .ai-msg-body.ai')];
   return msgs.length ? msgs[msgs.length - 1].textContent.trim() : '';
 }
@@ -12203,12 +12062,12 @@ function arsEnsureDrawer() {
   d.style.cssText = 'display:none;position:fixed;inset:0;z-index:210;';
   d.onclick = e => { if (e.target === d) arsToggle(false); };
   d.innerHTML = `
-    <div id="ars-panel" style="position:absolute;top:0;right:0;bottom:0;width:min(340px,100vw);background:rgba(7,6,8,0.98);border-left:1px solid var(--border);backdrop-filter:blur(12px);display:flex;flex-direction:column;font-family:'DM Mono',monospace;">
+    <div id="ars-panel" style="position:absolute;top:0;right:0;bottom:0;width:min(360px,100vw);background:rgba(7,6,8,0.98);border-left:1px solid var(--border);backdrop-filter:blur(12px);display:flex;flex-direction:column;font-family:'DM Mono',monospace;">
       <div style="padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0;">
         <span id="ars-title" style="font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:#c8902a;"></span>
         <button onclick="arsToggle(false)" style="background:none;border:none;color:var(--ink-4);font-size:18px;cursor:pointer;padding:0;line-height:1;">×</button>
       </div>
-      <div style="padding:10px 18px 0;display:flex;gap:6px;"><span class="ars-tab" data-t="arsenal" onclick="arsSetTab('arsenal')">arsenal</span><span class="ars-tab" data-t="activity" onclick="arsSetTab('activity')">activity</span></div>
+      <div style="padding:10px 18px 0;display:flex;gap:8px;"><span class="ars-tab" data-t="arsenal" onclick="arsSetTab('arsenal')">arsenal</span><span class="ars-tab" data-t="rooms" onclick="arsSetTab('rooms')">all rooms</span><span class="ars-tab" data-t="activity" onclick="arsSetTab('activity')">ai replies</span></div>
       <div style="padding:10px 18px 0;font-size:9px;letter-spacing:0.15em;color:var(--ink-4);">INTO: <span id="ars-into" style="color:var(--ink-2);"></span></div>
       <div style="padding:10px 18px;display:flex;gap:8px;flex-shrink:0;">
         <button class="btn" onclick="arsSaveInput()" style="flex:1;font-size:9px;">save input</button>
@@ -12221,23 +12080,30 @@ function arsEnsureDrawer() {
         <span class="ars-chip" data-o="ai"   onclick="arsSetOrigin('ai')">ai</span>
         </span><select id="ars-ch-sel" onchange="arsFilter.chamber=this.value;arsRender()" style="margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--ink-3);font-family:inherit;font-size:9px;padding:3px 4px;"></select>
       </div>
-      <div style="padding:4px 18px 8px;flex-shrink:0;"><input id="ars-q" type="text" placeholder="search" oninput="arsFilter.q=this.value;arsRender()" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--border);color:var(--ink-2);font-family:inherit;font-size:11px;padding:6px 8px;"></div>
+      <div style="padding:4px 18px 8px;flex-shrink:0;"><input id="ars-q" type="text" placeholder="search across rooms, notes & trails" oninput="arsFilter.q=this.value;arsRender()" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--border);color:var(--ink-2);font-family:inherit;font-size:11px;padding:6px 8px;"></div>
       <div id="ars-list" style="flex:1;overflow-y:auto;padding:0 0 24px;"></div>
     </div>
     <style>
       .ars-chip{font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink-4);border:1px solid var(--border);padding:3px 8px;cursor:pointer;}
       .ars-chip.on{color:#c8902a;border-color:#c8902a;}
-      .ars-tab{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-4);border-bottom:1px solid transparent;padding:3px 2px;margin-right:10px;cursor:pointer;}
+      .ars-tab{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-4);border-bottom:1px solid transparent;padding:3px 2px;margin-right:8px;cursor:pointer;}
       .ars-tab.on{color:#c8902a;border-bottom-color:#c8902a;}
       .ars-row{padding:10px 18px;border-top:1px solid var(--border);}
       .ars-row-t{font-size:11px;line-height:1.5;color:var(--ink-2);word-break:break-word;}
       .ars-row-m{font-size:8px;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink-4);margin:4px 0 6px;}
-      .ars-act{font-size:9px;letter-spacing:0.1em;color:#c8902a;background:none;border:1px solid rgba(200,144,42,0.35);padding:3px 8px;cursor:pointer;margin-right:6px;font-family:inherit;}
+      .ars-act{font-size:9px;letter-spacing:0.1em;color:#c8902a;background:none;border:1px solid rgba(200,144,42,0.35);padding:3px 8px;cursor:pointer;margin-right:5px;margin-bottom:4px;font-family:inherit;}
     </style>`;
   document.body.appendChild(d);
-  const sel = d.querySelector('#ars-ch-sel');
+  arsRefreshChamberSelect();
+}
+function arsRefreshChamberSelect() {
+  const sel = document.getElementById('ars-ch-sel');
+  if (!sel) return;
+  const cur = arsFilter.chamber;
+  const list = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes.map(n => ({ id: n.id, label: n.label }));
   sel.innerHTML = '<option value="any">from: any</option>' +
-    ORB.nodes.map(n => `<option value="${n.id}">${arsEsc(n.label)}</option>`).join('');
+    list.map(n => `<option value="${arsEsc(n.id)}">${arsEsc(n.label)}</option>`).join('');
+  sel.value = cur;
 }
 function arsToggle(force) {
   arsEnsureDrawer();
@@ -12245,31 +12111,172 @@ function arsToggle(force) {
   const open = force === undefined ? d.style.display === 'none' : !!force;
   d.style.display = open ? 'block' : 'none';
   if (open) {
-    document.getElementById('ars-into').textContent = (CHAMBER_NAMES[D.chamber] || D.chamber || '').toUpperCase();
+    arsRefreshChamberSelect();
+    document.getElementById('ars-into').textContent = arsChName(D.chamber).toUpperCase();
     arsRender();
   }
 }
 function arsSetOrigin(o) { arsFilter.origin = o; arsRender(); }
+
+// Collects designated saves from every chamber's own store without altering dr_* keys
+function arsAllRoomsItems() {
+  const items = [];
+  // 1. Load / Arsenal
+  (D.arsenal || []).forEach(e => {
+    items.push({
+      key: 'ars:' + e.id, arsenalId: e.id, chamber: e.chamber || 'load',
+      title: e.title || '', text: e.text || '', date: e.date || '', origin: e.origin || 'me',
+      badge: 'arsenal', trailCount: (e.trail || []).length
+    });
+  });
+  // 2. Reloads (dr_reloads)
+  (D.reloads || []).forEach((r, idx) => {
+    if (!r || !r.text) return;
+    items.push({
+      key: 'rel:' + idx, chamber: 'reload', title: 'Reload',
+      text: r.text, date: r.date || '', origin: 'me', badge: 'reload log'
+    });
+  });
+  // 3. Sim debriefs & transcripts (dr_simlog)
+  try {
+    JSON.parse(localStorage.getItem('dr_simlog') || '[]').forEach((s, idx) => {
+      if (!s) return;
+      const body = [s.fullFeedback || s.feedback || '', s.transcript ? '--- TRANSCRIPT ---\n' + s.transcript : ''].filter(Boolean).join('\n\n');
+      if (!body) return;
+      items.push({
+        key: 'sim:' + idx, chamber: 'sim', title: (s.type || 'Sim') + (s.diff ? ' · ' + s.diff : ''),
+        text: body, date: s.date || '', origin: 'ai', badge: 'sim debrief'
+      });
+    });
+  } catch (e) {}
+  // 4. Situation Maps (dr_situationmaps)
+  try {
+    JSON.parse(localStorage.getItem('dr_situationmaps') || '[]').forEach((m, idx) => {
+      if (!m) return;
+      const nodes = (m.nodes || []).map(n => n.label || n.name || '').filter(Boolean).join(', ');
+      const body = [m.name ? 'Situation Map: ' + m.name : '', m.note || m.desc || '', nodes ? 'Nodes: ' + nodes : ''].filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'smap:' + idx, chamber: 'map', title: m.name || 'Situation Map',
+        text: body, date: m.date || '', origin: 'me', badge: 'situation map'
+      });
+    });
+  } catch (e) {}
+  // 5. Custom Formulas (dr_custom_formulas)
+  try {
+    JSON.parse(localStorage.getItem('dr_custom_formulas') || '[]').forEach((f, idx) => {
+      if (!f) return;
+      const body = [f.name || '', f.equation ? 'Equation: ' + f.equation : '', f.when ? 'When: ' + f.when : '', f.how ? 'How: ' + f.how : ''].filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'form:' + idx, chamber: 'formulas', title: f.name || 'Formula',
+        text: body, date: f.date || '', origin: 'me', badge: 'formula'
+      });
+    });
+  } catch (e) {}
+  // 6. Projects (dr_projects)
+  try {
+    JSON.parse(localStorage.getItem('dr_projects') || '[]').forEach((p, idx) => {
+      if (!p) return;
+      const tasks = (p.tasks || []).map(t => (t.done ? '✓ ' : '○ ') + t.text).join('\n');
+      const body = [`[${p.status || 'active'}] ${p.name || 'Project'}`, p.desc || '', p.notes || '', tasks].filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'proj:' + idx, chamber: 'projects', title: p.name || 'Project',
+        text: body, date: p.date || '', origin: 'me', badge: 'project'
+      });
+    });
+  } catch (e) {}
+  // 7. Forge tools (dr_forge)
+  try {
+    JSON.parse(localStorage.getItem('dr_forge') || '[]').forEach((t, idx) => {
+      if (!t) return;
+      const body = [`[${t.status || 'active'}] ${t.name || 'Tool'}`, t.desc || ''].filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'forge:' + idx, chamber: 'forge', title: t.name || 'Forge tool',
+        text: body, date: '', origin: 'me', badge: 'forge tool'
+      });
+    });
+  } catch (e) {}
+  // 8. Lens reads (dr_lens_history)
+  try {
+    JSON.parse(localStorage.getItem('dr_lens_history') || '[]').forEach((l, idx) => {
+      if (!l) return;
+      const body = [l.lens ? 'Lens: ' + l.lens : '', l.fullSituation || l.situation || '', l.reply || ''].filter(Boolean).join('\n\n');
+      if (!body) return;
+      items.push({
+        key: 'lens:' + idx, chamber: 'lens', title: l.lens || 'Lens read',
+        text: body, date: l.date || '', origin: l.reply ? 'ai' : 'me', badge: 'lens'
+      });
+    });
+  } catch (e) {}
+  return items;
+}
+let _arsRoomCache = [];
+function arsPromoteRoomItem(key) {
+  const it = _arsRoomCache.find(x => x.key === key);
+  if (!it) return null;
+  if (it.arsenalId) return D.arsenal.find(x => x.id === it.arsenalId) || null;
+  return arsenalSave({ text: it.text, title: it.title, chamber: it.chamber, origin: it.origin || 'me' });
+}
+function arsRoomTake(key, dest) {
+  const e = arsPromoteRoomItem(key);
+  if (!e || !dest) return;
+  arsTakeTo(e.id, dest);
+}
+function arsRoomLoad(key, where) {
+  const e = arsPromoteRoomItem(key);
+  if (!e) return;
+  arsUse(e.id, where);
+}
+function arsRenderRooms(list) {
+  _arsRoomCache = arsAllRoomsItems();
+  const q = arsFilter.q.trim().toLowerCase();
+  const rows = _arsRoomCache.filter(it =>
+    (arsFilter.origin === 'all' || it.origin === arsFilter.origin) &&
+    (arsFilter.chamber === 'any' || it.chamber === arsFilter.chamber) &&
+    (!q || (it.text + ' ' + it.title + ' ' + it.badge).toLowerCase().includes(q))
+  ).slice(0, 80);
+  document.getElementById('ars-title').textContent = 'All Rooms · ' + rows.length;
+  if (!rows.length) { list.innerHTML = '<div style="padding:18px;font-size:10px;color:var(--ink-4);">Nothing saved in rooms matching this filter.</div>'; return; }
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const takeOpts = '<option value="">take to →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}"${n.id === D.chamber ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
+  const hasAIIn = !!arsAIInput(D.chamber);
+  list.innerHTML = rows.map(it => `
+    <div class="ars-row">
+      <div class="ars-row-m" style="margin-top:0;">${arsEsc(arsChName(it.chamber))} · ${arsEsc(it.badge)}${it.date ? ' · ' + arsEsc(it.date) : ''}${it.trailCount ? ' · trail ' + it.trailCount : ''}</div>
+      <div class="ars-row-t">${it.title ? `<span style="color:#c8902a;letter-spacing:0.1em;text-transform:uppercase;margin-right:6px;">${arsEsc(it.title)}</span>` : ''}${arsEsc(it.text.slice(0, 140))}${it.text.length > 140 ? '…' : ''}</div>
+      <div style="margin-top:6px;">
+        <button class="ars-act" onclick="arsOpenReader('room','${arsEsc(it.key)}')">read</button>
+        <button class="ars-act" onclick="arsRoomLoad('${arsEsc(it.key)}','input')">load</button>
+        ${hasAIIn ? `<button class="ars-act" onclick="arsRoomLoad('${arsEsc(it.key)}','ai')">load → ai</button>` : ''}
+      </div>
+      <select onchange="arsRoomTake('${arsEsc(it.key)}',this.value);this.value=''" style="margin-top:4px;display:block;background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>
+    </div>`).join('');
+}
 
 function arsRender() {
   const list = document.getElementById('ars-list');
   if (!list) return;
   document.getElementById('ars-title').textContent = 'Arsenal · ' + D.arsenal.length;
   const _into = document.getElementById('ars-into');
-  if (_into) _into.innerHTML = arsEsc((CHAMBER_NAMES[D.chamber] || D.chamber || '').toUpperCase()) + ((typeof arsCarry !== 'undefined' && arsCarry && D.chamber === arsCarry.to) ? ' · carrying from ' + arsEsc(CHAMBER_NAMES[arsCarry.from] || arsCarry.from) + ' <a onclick="arsCarryClear()" style="color:#c8902a;cursor:pointer;text-decoration:underline;">stop</a>' : '');
+  if (_into) _into.innerHTML = arsEsc(arsChName(D.chamber).toUpperCase()) + ((typeof arsCarry !== 'undefined' && arsCarry && D.chamber === arsCarry.to) ? ' · carrying from ' + arsEsc(arsChName(arsCarry.from)) + ' <a onclick="arsCarryClear()" style="color:#c8902a;cursor:pointer;text-decoration:underline;">stop</a>' : '');
   document.querySelectorAll('.ars-chip').forEach(c => c.classList.toggle('on', c.dataset.o === arsFilter.origin));
   document.querySelectorAll('.ars-tab').forEach(c => c.classList.toggle('on', c.dataset.t === arsTab));
   const _og = document.getElementById('ars-orig'); if (_og) _og.style.display = arsTab === 'activity' ? 'none' : 'contents';
   const _sel = document.getElementById('ars-ch-sel'); if (_sel && _sel.value !== arsFilter.chamber) _sel.value = arsFilter.chamber;
-  if (arsTab === 'activity') { document.getElementById('ars-title').textContent = 'Activity · ' + arsLog.length; arsRenderActivity(list); return; }
+  if (arsTab === 'activity') { document.getElementById('ars-title').textContent = 'AI Replies · ' + arsLog.length; arsRenderActivity(list); return; }
+  if (arsTab === 'rooms') { arsRenderRooms(list); return; }
   const q = arsFilter.q.trim().toLowerCase();
   const rows = D.arsenal.filter(e =>
     (arsFilter.origin === 'all' || e.origin === arsFilter.origin) &&
     (arsFilter.chamber === 'any' || e.chamber === arsFilter.chamber) &&
-    (!q || (e.text + ' ' + (e.title || '')).toLowerCase().includes(q))
+    (!q || (e.text + ' ' + (e.title || '') + ' ' + JSON.stringify(e.trail || [])).toLowerCase().includes(q))
   ).slice(0, 60);
   if (!rows.length) { list.innerHTML = '<div style="padding:18px;font-size:10px;color:var(--ink-4);">Nothing here.</div>'; return; }
-  const takeOpts = '<option value="">take to →</option>' + ORB.nodes.map(n => `<option value="${n.id}"${n.id === D.chamber ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const takeOpts = '<option value="">take to →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}"${n.id === D.chamber ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
   const hasAIIn = !!arsAIInput(D.chamber);
   const inEls = [arsActiveInput(D.chamber), arsAIInput(D.chamber)].filter(Boolean);
   list.innerHTML = rows.map(e => {
@@ -12284,9 +12291,9 @@ function arsRender() {
     return `
     <div class="ars-row">
       <div class="ars-row-t">${e.title ? `<span style="color:#c8902a;letter-spacing:0.12em;text-transform:uppercase;margin-right:6px;">${arsEsc(e.title)}</span>` : ''}${arsEsc(e.text.slice(0, 140))}${e.text.length > 140 ? '…' : ''}</div>
-      <div class="ars-row-m">${arsEsc(CHAMBER_NAMES[e.chamber] || e.chamber)} · ${e.origin === 'ai' ? 'ai' : 'mine'} · ${arsEsc(e.date)}${e.edited ? ' · edited' : ''}${(e.usedIn && e.usedIn.length) ? ' · used in ' + e.usedIn.length : ''}</div>
-      ${loaded ? `<button class="ars-act" onclick="arsUnload('${e.id}')">unload</button>` : `<button class="ars-act" onclick="arsUse('${e.id}','input')">load</button>`}${hasAIIn && !loaded ? `<button class="ars-act" onclick="arsUse('${e.id}','ai')">load → ai</button>` : ''}<button class="ars-act" onclick="arsTrailToggle('${e.id}')">trail${(e.trail && e.trail.length) ? ' ' + e.trail.length : ''}</button><button class="ars-act" onclick="arsEdit('${e.id}')">edit</button><button class="ars-act" onclick="arsDelete('${e.id}')" style="${armed ? 'color:#e83a20;border-color:#e83a20;' : 'color:var(--ink-4);border-color:var(--border);'}">${armed ? 'sure?' : 'delete'}</button>
-      <select onchange="arsTakeTo('${e.id}',this.value);this.value=''" style="margin-top:8px;display:block;background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>
+      <div class="ars-row-m">${arsEsc(arsChName(e.chamber))} · ${e.origin === 'ai' ? 'ai' : 'mine'} · ${arsEsc(e.date)}${e.edited ? ' · edited' : ''}${(e.usedIn && e.usedIn.length) ? ' · used in ' + e.usedIn.length : ''}</div>
+      <button class="ars-act" onclick="arsOpenReader('arsenal','${e.id}')">read / trail${(e.trail && e.trail.length) ? ' ' + e.trail.length : ''}</button>${loaded ? `<button class="ars-act" onclick="arsUnload('${e.id}')">unload</button>` : `<button class="ars-act" onclick="arsUse('${e.id}','input')">load</button>`}${hasAIIn && !loaded ? `<button class="ars-act" onclick="arsUse('${e.id}','ai')">load → ai</button>` : ''}<button class="ars-act" onclick="arsTrailToggle('${e.id}')">inline trail</button><button class="ars-act" onclick="arsEdit('${e.id}')">edit</button><button class="ars-act" onclick="arsDelete('${e.id}')" style="${armed ? 'color:#e83a20;border-color:#e83a20;' : 'color:var(--ink-4);border-color:var(--border);'}">${armed ? 'sure?' : 'delete'}</button>
+      <select onchange="arsTakeTo('${e.id}',this.value);this.value=''" style="margin-top:6px;display:block;background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>
       ${arsTrailOpen === e.id ? arsTrailHTML(e) : ''}
     </div>`;
   }).join('');
@@ -12440,7 +12447,7 @@ function arsTakeTo(id, dest, mem) {
   const e = D.arsenal.find(x => x.id === id);
   if (!e || !dest) return;
   const from = mem ? mem.from : D.chamber;
-  if (!mem && dest === from) { arsStatus('already in ' + (CHAMBER_NAMES[from] || from)); return; }
+  if (!mem && dest === from) { arsStatus('already in ' + arsChName(from)); return; }
   const inEl = arsActiveInput(from);
   const hist = (typeof aiHistory !== 'undefined' && aiHistory[from]) || [];
   const T = Date.now();
@@ -12468,7 +12475,7 @@ function arsTakeTo(id, dest, mem) {
 function arsCarryBlock() {
   const c = arsCarry;
   if (!c || D.chamber !== c.to) return '';
-  const f = CHAMBER_NAMES[c.from] || c.from, t = CHAMBER_NAMES[c.to] || c.to;
+  const f = arsChName(c.from), t = arsChName(c.to);
   const parts = [
     'CARRIED FROM ' + f.toUpperCase() + ' — the user brought this into ' + t + ' with them. It is background memory of what just happened in ' + f + ', not their current question.',
     'Saved entry they carried: ' + arsCap(arsEntryText(c), 700)
@@ -12484,66 +12491,63 @@ function arsCarryBlock() {
   return parts.join('\n');
 }
 
-// One interception point instead of patching 18 call sites.
-// (1) While a carry is active and you're in its destination chamber, prepend it
-//     to the first message. (2) Every AI reply, in every chamber, is logged to
-//     dr_ars_log (and onto the carried entry's trail). Stopgap — folds into the
-//     shared aiRequest() helper when that gets built.
-(function () {
-  const _f = window.fetch.bind(window);
-  window.fetch = function (url, opts) {
-    let chat = null;
-    try {
-      const u = typeof url === 'string' ? url : (url && url.url) || '';
-      if (opts && opts.method === 'POST' && typeof opts.body === 'string' &&
-          opts.body.indexOf('"messages"') > -1 && !/\/(state|models)\/?(\?|$)/.test(u)) {
-        const b = JSON.parse(opts.body);
-        if (Array.isArray(b.messages)) {
-          const um = [...b.messages].reverse().find(m => m && m.role === 'user' && typeof m.content === 'string');
-          const carrying = arsCarry && D.chamber === arsCarry.to;
-          chat = { ch: D.chamber, u: arsCleanUser(um ? um.content : ''), cid: carrying ? arsCarry.entryId : null };
-          const m0 = b.messages[0];
-          if (carrying && m0 && typeof m0.content === 'string' && m0.content.indexOf('CARRIED FROM') !== 0) {
-            const blk = arsCarryBlock();
-            if (blk) { m0.content = blk + '\n\n' + m0.content; opts = Object.assign({}, opts, { body: JSON.stringify(b) }); }
-          }
-        }
-      }
-    } catch (err) {}
-    const pr = _f(url, opts);
-    if (chat) {
-      pr.then(res => {
-        try {
-          res.clone().json().then(d => {
-            const body = d && d.body ? d.body : d;
-            const r = body && body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
-            if (typeof r === 'string' && r.trim()) arsRecordReply(chat.ch, chat.u, r, chat.cid);
-          }).catch(() => {});
-        } catch (err) {}
-      }).catch(() => {});
-    }
-    return pr;
-  };
-})();
+let _arsCarryExpanded = false;
+function arsCarryToggleExpand() { _arsCarryExpanded = !_arsCarryExpanded; arsCarryPill(); }
+function arsCarryUseIn(where) {
+  if (!arsCarry) return;
+  const ch = D.chamber;
+  const el = where === 'ai' ? arsAIInput(ch) : (arsActiveInput(ch) || arsAIInput(ch));
+  if (!el) { arsToast('no input in this chamber'); return; }
+  const txt = arsEntryText(arsCarry) || arsCarry.input || arsCarry.reply || '';
+  if (txt && !el.value.includes(txt)) arsInsert(el, txt);
+  arsToast('dropped into ' + (where === 'ai' ? 'AI chat' : arsChName(ch)));
+}
+function arsCarryForward(dest) {
+  if (!arsCarry || !dest) return;
+  if (arsCarry.entryId && D.arsenal.some(x => x.id === arsCarry.entryId)) {
+    arsTakeTo(arsCarry.entryId, dest);
+    return;
+  }
+  const e = arsenalSave({ text: arsEntryText(arsCarry) || arsCarry.input || arsCarry.reply, chamber: D.chamber, origin: 'me' });
+  if (e) arsTakeTo(e.id, dest);
+}
 
 function arsCarryPill() {
   try { if (arsCarry) localStorage.setItem(ARS_CARRY_KEY, JSON.stringify(arsCarry)); else localStorage.removeItem(ARS_CARRY_KEY); } catch (err) {}
-  let p = document.getElementById('ars-pill');
+  let bar = document.getElementById('ars-carry-bar');
   const app = document.getElementById('app');
   const show = arsCarry && D.chamber === arsCarry.to && app && app.classList.contains('on');
-  if (!show) { if (p) p.style.display = 'none'; return; }
-  if (!p) {
-    p = document.createElement('div');
-    p.id = 'ars-pill';
-    p.style.cssText = "position:fixed;top:48px;right:12px;z-index:150;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;color:#c8902a;border:1px solid rgba(200,144,42,0.45);background:rgba(7,6,8,0.92);padding:4px 8px;cursor:pointer;";
-    p.onclick = arsCarryClear;
-    document.body.appendChild(p);
+  if (!show) { if (bar) bar.style.display = 'none'; return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'ars-carry-bar';
+    bar.style.cssText = "position:fixed;top:44px;left:0;right:0;z-index:140;background:rgba(13,11,14,0.96);border-bottom:1px solid rgba(200,144,42,0.35);padding:8px 16px;font-family:'DM Mono',monospace;backdrop-filter:blur(8px);";
+    document.body.appendChild(bar);
   }
-  p.textContent = '◇ carrying from ' + (CHAMBER_NAMES[arsCarry.from] || arsCarry.from) + ' ✕';
-  p.title = 'Tap to stop carrying this into AI replies here';
-  p.style.display = 'block';
+  const en = arsCarry.entryId ? D.arsenal.find(x => x.id === arsCarry.entryId) : null;
+  const txt = arsEntryText(arsCarry) || arsCarry.input || arsCarry.reply || '';
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const takeOpts = '<option value="">forward →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}"${n.id === D.chamber ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
+  const hasAI = !!arsAIInput(D.chamber);
+  const trailCount = en && en.trail ? en.trail.length : 0;
+  bar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:9px;letter-spacing:0.12em;color:#c8902a;text-transform:uppercase;">◇ from ${arsEsc(arsChName(arsCarry.from))}</span>
+      <span style="font-size:10px;color:var(--ink-2);flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${arsEsc(txt.slice(0, 80))}${txt.length > 80 ? '…' : ''}</span>
+      <button class="ars-act" style="margin:0;" onclick="arsCarryToggleExpand()">${_arsCarryExpanded ? 'hide' : 'view'}</button>
+      <button class="ars-act" style="margin:0;" onclick="arsCarryUseIn('input')">use</button>
+      ${hasAI ? `<button class="ars-act" style="margin:0;" onclick="arsCarryUseIn('ai')">→ ai</button>` : ''}
+      ${en ? `<button class="ars-act" style="margin:0;" onclick="arsOpenReader('arsenal','${en.id}')">trail${trailCount ? ' ' + trailCount : ''}</button>` : ''}
+      <select onchange="arsCarryForward(this.value);this.value=''" style="background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;padding:3px 5px;">${takeOpts}</select>
+      <button onclick="arsCarryClear()" title="Clear carried note" style="background:none;border:none;color:var(--ink-4);font-size:14px;cursor:pointer;padding:0 4px;">✕</button>
+    </div>
+    ${_arsCarryExpanded ? `
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;line-height:1.55;color:var(--ink-2);max-height:220px;overflow-y:auto;white-space:pre-wrap;">${arsEsc(txt)}${arsCarry.reply && arsCarry.reply !== txt ? `\n\n<span style="color:#c8902a;font-size:9px;letter-spacing:0.12em;">AI IN ${arsEsc(arsChName(arsCarry.from).toUpperCase())}:</span>\n${arsEsc(arsCarry.reply)}` : ''}${en ? arsTrailHTML(en) : ''}</div>
+    ` : ''}
+  `;
+  bar.style.display = 'block';
 }
-function arsCarryClear() { arsCarry = null; arsCarryPill(); try { arsRender(); } catch (err) {} }
+function arsCarryClear() { arsCarry = null; _arsCarryExpanded = false; arsCarryPill(); try { arsRender(); } catch (err) {} }
 (function () { const _g = go; go = function (c) { _g(c); arsCarryPill(); }; })();
 
 
@@ -12604,7 +12608,8 @@ function arsRenderActivity(list) {
     (!q || ((l.u || '') + ' ' + arsReplyOf(l)).toLowerCase().includes(q))
   ).slice(0, 60);
   if (!rows.length) { list.innerHTML = '<div style="padding:18px;font-size:10px;color:var(--ink-4);">No AI replies logged' + (arsFilter.chamber === 'any' ? '' : ' for this chamber') + ' yet.</div>'; return; }
-  const takeOpts = '<option value="">take to →</option>' + ORB.nodes.map(n => `<option value="${n.id}">${arsEsc(n.label)}</option>`).join('');
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const takeOpts = '<option value="">take to →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}">${arsEsc(n.label)}</option>`).join('');
   list.innerHTML = arsStatsHTML() + rows.map(l => {
     const open = arsLogOpen === l.id;
     const en = l.e && D.arsenal.find(x => x.id === l.e);
@@ -12615,8 +12620,8 @@ function arsRenderActivity(list) {
       <div class="ars-row-m" style="margin-top:0;">${arsEsc(arsChName(l.ch))} · ${arsEsc(arsFmtT(l.t))}${l.tier ? ' · ' + l.tier : (isCave ? ' · caveman view' : '')}${en ? ' · carrying ' + arsEsc(arsCap(en.title || en.text, 24)) : ''}</div>
       ${l.u ? `<div class="ars-row-t" style="color:var(--ink-4);">you: ${arsEsc(arsCap(l.u, open ? 700 : 120))}</div>` : ''}
       <div class="ars-row-t" style="margin-top:4px;">${arsEsc(open ? body : arsCap(body, 220))}</div>
-      <div style="margin-top:6px;"><button class="ars-act" onclick="arsLogToggle('${l.id}')">${open ? 'less' : 'more'}</button><button class="ars-act" onclick="arsLogSave('${l.id}')">save to arsenal</button>${l.r !== undefined ? `<button class="ars-act" onclick="arsLogViewToggle('${l.id}')">${isCave ? 'raw' : 'caveman'}</button>` : ''}</div>
-      ${open ? `<select onchange="arsLogTake('${l.id}',this.value);this.value=''" style="margin-top:8px;display:block;background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>` : ''}
+      <div style="margin-top:6px;"><button class="ars-act" onclick="arsOpenReader('log','${l.id}')">read</button><button class="ars-act" onclick="arsLogToggle('${l.id}')">${open ? 'less' : 'more'}</button><button class="ars-act" onclick="arsLogSave('${l.id}')">save to arsenal</button>${l.r !== undefined ? `<button class="ars-act" onclick="arsLogViewToggle('${l.id}')">${isCave ? 'raw' : 'caveman'}</button>` : ''}</div>
+      ${open ? `<select onchange="arsLogTake('${l.id}',this.value);this.value=''" style="margin-top:6px;display:block;background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>` : ''}
     </div>`;
   }).join('');
 }
@@ -12862,7 +12867,133 @@ function arsSaveHere() {
   try { renderArsenal(); } catch (err) {}
   arsRender();
 }
-// app's own hand-off buttons feed the chain (they only held this in memory before)
+// ── Full-Item & Full-Trail Reader Modal ──────────────────────
+let _arsReaderCtx = null;
+function arsCloseReader() {
+  const m = document.getElementById('ars-reader');
+  if (m) m.style.display = 'none';
+  _arsReaderCtx = null;
+}
+function arsOpenReader(kind, key) {
+  let title = '', meta = '', body = '', promptText = '', trail = [], arsenalId = null, logRec = null, roomKey = null;
+  if (kind === 'arsenal') {
+    const e = D.arsenal.find(x => x.id === key);
+    if (!e) return;
+    arsenalId = e.id;
+    title = e.title || arsChName(e.chamber);
+    meta = `${arsChName(e.chamber)} · ${e.origin === 'ai' ? 'AI' : 'Mine'} · ${e.date || ''}`;
+    body = e.text || '';
+    trail = e.trail || [];
+  } else if (kind === 'log') {
+    const l = arsLog.find(x => x.id === key);
+    if (!l) return;
+    logRec = l;
+    const en = l.e ? D.arsenal.find(x => x.id === l.e) : null;
+    if (en) { arsenalId = en.id; trail = en.trail || []; }
+    title = arsChName(l.ch) + ' AI Reply';
+    meta = `${arsChName(l.ch)} · ${arsFmtT(l.t)}`;
+    promptText = l.u || '';
+    body = arsReplyOf(l);
+  } else if (kind === 'room') {
+    const it = _arsRoomCache.find(x => x.key === key);
+    if (!it) return;
+    roomKey = key;
+    if (it.arsenalId) {
+      const en = D.arsenal.find(x => x.id === it.arsenalId);
+      if (en) { arsenalId = en.id; trail = en.trail || []; }
+    }
+    title = it.title || arsChName(it.chamber);
+    meta = `${arsChName(it.chamber)} · ${it.badge}${it.date ? ' · ' + it.date : ''}`;
+    body = it.text || '';
+  }
+
+  _arsReaderCtx = { kind, key, arsenalId, logRec, roomKey, body, cave: false };
+  let m = document.getElementById('ars-reader');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ars-reader';
+    m.style.cssText = 'display:none;position:fixed;inset:0;z-index:260;background:rgba(4,4,6,0.92);backdrop-filter:blur(10px);padding:16px;box-sizing:border-box;overflow-y:auto;';
+    m.onclick = ev => { if (ev.target === m) arsCloseReader(); };
+    document.body.appendChild(m);
+  }
+  arsRenderReader(title, meta, promptText, body, trail);
+  m.style.display = 'block';
+}
+function arsRenderReader(title, meta, promptText, body, trail) {
+  const m = document.getElementById('ars-reader');
+  if (!m || !_arsReaderCtx) return;
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const takeOpts = '<option value="">take to →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}"${n.id === D.chamber ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
+  const hasAI = !!arsAIInput(D.chamber);
+  const shownBody = _arsReaderCtx.cave ? arsCave(body) : body;
+  const trailHtml = trail && trail.length ? `
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+      <div style="font-size:8px;letter-spacing:0.25em;text-transform:uppercase;color:#c8902a;margin-bottom:10px;">Trail across chambers (${trail.length})</div>
+      <div style="border-left:1px solid rgba(200,144,42,0.4);padding-left:12px;">
+        ${trail.map(x => {
+          const ts = arsEsc(arsFmtT(x.t));
+          if (x.type === 'taken') return `<div style="margin-bottom:12px;font-size:11px;line-height:1.6;color:var(--ink-2);"><div style="font-size:8px;color:#c8902a;letter-spacing:0.12em;">${ts} · ${arsEsc(arsChName(x.ch))} → ${arsEsc(arsChName(x.to))}</div>${x.input ? `<div style="color:var(--ink-3);margin-top:3px;">you: ${arsEsc(x.input)}</div>` : ''}${x.reply ? `<div style="color:var(--ink-2);margin-top:3px;">AI: ${arsEsc(x.reply)}</div>` : ''}</div>`;
+          if (x.type === 'ai') return `<div style="margin-bottom:12px;font-size:11px;line-height:1.6;color:var(--ink-2);"><div style="font-size:8px;color:#c8902a;letter-spacing:0.12em;">${ts} · ${arsEsc(arsChName(x.ch))} AI</div>${x.u ? `<div style="color:var(--ink-3);margin-top:3px;">you: ${arsEsc(x.u)}</div>` : ''}<div style="margin-top:3px;white-space:pre-wrap;">${arsEsc(arsReplyOf(x))}</div></div>`;
+          if (x.type === 'asked') return `<div style="margin-bottom:12px;font-size:11px;line-height:1.6;color:var(--ink-3);"><div style="font-size:8px;color:var(--ink-4);letter-spacing:0.12em;">${ts} · ${arsEsc(arsChName(x.ch))} YOU</div><div style="margin-top:3px;white-space:pre-wrap;">${arsEsc(x.text || '')}</div></div>`;
+          return '';
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  m.innerHTML = `
+    <div style="max-width:680px;margin:24px auto;background:#0a090c;border:1px solid var(--border2);padding:20px;font-family:'DM Mono',monospace;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+        <div>
+          <div style="font-size:13px;color:#e8a848;letter-spacing:0.08em;">${arsEsc(title)}</div>
+          <div style="font-size:9px;color:var(--ink-4);letter-spacing:0.14em;text-transform:uppercase;margin-top:4px;">${arsEsc(meta)}</div>
+        </div>
+        <button onclick="arsCloseReader()" style="background:none;border:none;color:var(--ink-3);font-size:20px;cursor:pointer;line-height:1;">×</button>
+      </div>
+      ${promptText ? `<div style="margin-top:14px;padding:10px 12px;border-left:2px solid rgba(224,42,24,0.45);background:rgba(224,42,24,0.03);font-size:11px;color:var(--ink-3);white-space:pre-wrap;line-height:1.6;"><span style="font-size:8px;letter-spacing:0.18em;color:var(--ink-4);display:block;margin-bottom:4px;">YOU ASKED</span>${arsEsc(promptText)}</div>` : ''}
+      <div style="margin-top:14px;font-size:12px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word;">${arsEsc(shownBody)}</div>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="ars-act" onclick="arsReaderAct('load')">load here</button>
+        ${hasAI ? `<button class="ars-act" onclick="arsReaderAct('ai')">load → ai</button>` : ''}
+        <button class="ars-act" onclick="arsReaderAct('cave')">${_arsReaderCtx.cave ? 'show raw' : 'caveman'}</button>
+        <button class="ars-act" onclick="arsReaderAct('copy')">copy</button>
+        <select onchange="arsReaderAct('take',this.value);this.value=''" style="background:transparent;border:1px solid rgba(200,144,42,0.4);color:#c8902a;font-family:inherit;font-size:9px;letter-spacing:0.1em;padding:4px 6px;">${takeOpts}</select>
+      </div>
+      ${trailHtml}
+    </div>`;
+  m._readerMeta = { title, meta, promptText, body, trail };
+}
+function arsReaderAct(act, dest) {
+  const m = document.getElementById('ars-reader');
+  const c = _arsReaderCtx;
+  if (!c) return;
+  if (act === 'cave') {
+    c.cave = !c.cave;
+    const rm = m._readerMeta;
+    arsRenderReader(rm.title, rm.meta, rm.promptText, rm.body, rm.trail);
+    return;
+  }
+  if (act === 'copy') {
+    try { navigator.clipboard.writeText(c.body); arsToast('copied'); } catch (e) {}
+    return;
+  }
+  let entryId = c.arsenalId;
+  if (!entryId) {
+    if (c.kind === 'log' && c.logRec) {
+      const e = arsEntryFromLog(c.logRec);
+      entryId = e && e.id;
+    } else if (c.kind === 'room' && c.roomKey) {
+      const e = arsPromoteRoomItem(c.roomKey);
+      entryId = e && e.id;
+    }
+    c.arsenalId = entryId;
+  }
+  if (!entryId) return;
+  if (act === 'load') { arsUse(entryId, 'input'); arsCloseReader(); arsToggle(false); }
+  else if (act === 'ai') { arsUse(entryId, 'ai'); arsCloseReader(); arsToggle(false); }
+  else if (act === 'take' && dest) { arsCloseReader(); arsTakeTo(entryId, dest); }
+}
+
+// app's own hand-off buttons feed the chain AND populate the Carried-Context Bar
 (function () {
   const _ct = carryTo;
   carryTo = function (from, to) {
@@ -12874,7 +13005,24 @@ function arsSaveHere() {
     text = String(text || '').trim();
     const before = D.chamber;
     _ct(from, to);
-    if (text && D.chamber === to && before !== to) arsChainAdd(from, to, text, 'carry');
+    if (text && D.chamber === to && before !== to) {
+      arsChainAdd(from, to, text, 'carry');
+      const existing = D.arsenal.find(x => x.text === text && x.chamber === from);
+      const entry = existing || arsenalSave({ text, chamber: from, origin: from === 'load' ? 'me' : 'ai' });
+      const inEl = arsActiveInput(from);
+      arsCarry = {
+        from, to, entryId: entry ? entry.id : null, entry: text,
+        input: inEl ? inEl.value.trim() : '',
+        reply: from === 'load' ? arsLastReply(from) : text,
+        chat: '', t: Date.now()
+      };
+      if (entry) {
+        (entry.trail = entry.trail || []).push({ t: Date.now(), ch: from, type: 'taken', to, input: arsCap(arsCarry.input, 600), reply: arsCap(arsCarry.reply, 800) });
+        arsLogFlow(entry.id, from, to);
+        ls('dr_arsenal', D.arsenal);
+      }
+      arsCarryPill();
+    }
   };
 })();
 

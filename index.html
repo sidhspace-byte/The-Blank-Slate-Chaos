@@ -800,11 +800,39 @@ body.has-carry-bar .chamber {
   50%       { opacity: 1; }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .nav-brand { display: block; font-size: 9px; }
   .fmodes, .var-grid { grid-template-columns: 1fr; }
   .stakes { flex-wrap: wrap; }
-  #entry, .ch-wrap { padding-left: 20px; padding-right: 20px; }
+  #entry, .ch-wrap { padding-left: 16px; padding-right: 16px; }
+  .ch-wrap { padding-top: 32px; padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
+  #orb-hint { bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* Global non-cropping safeguards across all chambers, drawers & modals */
+.chamber, .ch-wrap, .chamber textarea, .chamber input, .chamber select, .chamber button {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ch-wrap {
+  padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+}
+#edit-panel, #ned-panel, #pfe-panel, #chamber-drawer-panel, #ars-panel {
+  max-width: 100vw;
+  box-sizing: border-box;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+#kv-sync-panel {
+  max-width: calc(100vw - 24px);
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#entry-data-bar {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+}
+#entry-data-bar button, #entry-data-bar label {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ── LENS CHAMBER ── */
@@ -1534,7 +1562,7 @@ body.has-carry-bar .chamber {
 
   <canvas id="orb-cv" style="position:fixed;top:0;left:0;width:100vw;height:100vh;display:block;z-index:3;"></canvas>
 
-  <div id="orb-hint" style="position:absolute;bottom:24px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(90,84,80,0.7);pointer-events:none;">scroll to zoom · click to enter</div>
+  <div id="orb-hint" style="position:absolute;bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;text-align:center;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(90,84,80,0.7);pointer-events:none;">scroll to zoom · click to enter</div>
 
 
 </div>
@@ -8024,8 +8052,8 @@ function orbDraw() {
   // ── CANVAS TEXT — quote at bottom, fades with zoom ──
   const ta = Math.max(0, 1 - (z - 0.7) / 0.8);
   if (ta > 0.02) {
-    const qy = H - 36;
-    ctx.font = `italic 13px 'Instrument Serif', serif`;
+    const qy = H - (W < 640 ? 128 : 88);
+    ctx.font = `italic ${W < 640 ? 12 : 13}px 'Instrument Serif', serif`;
     ctx.fillStyle = `rgba(154,146,144,${0.38 * ta})`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -13057,18 +13085,18 @@ function arsIsLoad(e){ return !e.fromSim && e.origin!=='ai' && (!e.chamber || e.
 </script>
 
 <!-- ── ALWAYS-ON-TOP BAR — outside entry/app, above all canvases ── -->
-<div id="entry-data-bar" style="position:fixed;bottom:20px;left:16px;z-index:99999;display:flex;gap:8px;align-items:center;">
-  <button onclick="exportAll()" style="background:rgba(8,7,8,0.85);border:1px solid rgba(138,100,60,0.5);color:rgba(180,140,90,0.8);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;padding:6px 12px;cursor:pointer;border-radius:2px;">export</button>
-  <label for="import-file-top" style="background:rgba(8,7,8,0.85);border:1px solid rgba(138,100,60,0.5);color:rgba(180,140,90,0.8);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;padding:6px 12px;cursor:pointer;border-radius:2px;">import</label>
+<div id="entry-data-bar" style="position:fixed;bottom:calc(12px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;z-index:99999;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+  <button onclick="exportAll()" style="background:rgba(8,7,8,0.88);border:1px solid rgba(138,100,60,0.5);color:rgba(180,140,90,0.85);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;padding:5px 10px;cursor:pointer;border-radius:2px;">export</button>
+  <label for="import-file-top" style="background:rgba(8,7,8,0.88);border:1px solid rgba(138,100,60,0.5);color:rgba(180,140,90,0.85);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;padding:5px 10px;cursor:pointer;border-radius:2px;">import</label>
   <input type="file" id="import-file-top" accept=".json" onchange="importAll(this)" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none;">
-  <button onclick="editModalOpen()" style="background:rgba(8,7,8,0.85);border:1px solid rgba(90,140,180,0.6);color:rgba(120,180,220,0.9);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;padding:6px 12px;cursor:pointer;border-radius:2px;">edit</button>
+  <button onclick="editModalOpen()" style="background:rgba(8,7,8,0.88);border:1px solid rgba(90,140,180,0.6);color:rgba(120,180,220,0.9);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;padding:5px 10px;cursor:pointer;border-radius:2px;">edit</button>
   <div id="data-status-top" style="font-size:9px;color:rgba(180,140,90,0.6);letter-spacing:0.1em;"></div>
-  <button onclick="kvPushState()" title="Push state to cloud now" style="background:rgba(8,7,8,0.85);border:1px solid rgba(80,180,120,0.5);color:rgba(100,220,150,0.8);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;padding:6px 12px;cursor:pointer;border-radius:2px;">↑ cloud</button>
-  <button onclick="kvPullState()" title="Pull state from cloud" style="background:rgba(8,7,8,0.85);border:1px solid rgba(80,180,120,0.5);color:rgba(100,220,150,0.8);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;padding:6px 12px;cursor:pointer;border-radius:2px;">↓ cloud</button>
-  <div id="kv-sync-status" onclick="kvToggleSyncPanel(event)" style="font-size:9px;color:rgba(100,220,150,0.7);letter-spacing:0.1em;cursor:pointer;user-select:none;">keys</div>
-  <div style="display:flex;align-items:center;gap:4px;" title="Service worker status">
+  <button onclick="kvPushState()" title="Push state to cloud now" style="background:rgba(8,7,8,0.88);border:1px solid rgba(80,180,120,0.5);color:rgba(100,220,150,0.85);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;padding:5px 10px;cursor:pointer;border-radius:2px;">↑ cloud</button>
+  <button onclick="kvPullState()" title="Pull state from cloud" style="background:rgba(8,7,8,0.88);border:1px solid rgba(80,180,120,0.5);color:rgba(100,220,150,0.85);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.12em;padding:5px 10px;cursor:pointer;border-radius:2px;">↓ cloud</button>
+  <div id="kv-sync-status" onclick="kvToggleSyncPanel(event)" style="font-size:9px;color:rgba(100,220,150,0.75);letter-spacing:0.1em;cursor:pointer;user-select:none;padding:4px 4px;">keys</div>
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;" title="Service worker status">
     <div id="sw-status-dot" style="width:6px;height:6px;border-radius:50%;background:#555;flex-shrink:0;transition:background 0.4s;"></div>
-    <div id="sw-status-label" style="font-size:8px;color:rgba(255,255,255,0.25);letter-spacing:0.1em;font-family:'DM Mono',monospace;"></div>
+    <div id="sw-status-label" style="font-size:8px;color:rgba(255,255,255,0.28);letter-spacing:0.08em;font-family:'DM Mono',monospace;"></div>
   </div>
 </div>
 

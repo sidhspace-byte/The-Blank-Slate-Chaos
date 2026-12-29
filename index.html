@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="THE SYSTEM">
   <meta name="theme-color" content="#080810">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="1.4.1">
+<meta name="app-version" content="1.4.2">
 <title>the system</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -1631,8 +1631,9 @@ body.has-carry-bar .chamber {
     <!-- Current chamber name -->
     <div id="nav-current" style="flex:1;display:flex;align-items:center;padding:0 14px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.25em;text-transform:uppercase;color:var(--ink-3);"></div>
 
-    <!-- Arsenal -->
-    <button id="ars-btn" onclick="arsToggle()" title="Arsenal" style="background:none;border:none;border-left:1px solid var(--border);padding:0 16px;cursor:pointer;height:100%;flex-shrink:0;color:#c8902a;font-size:15px;line-height:1;">◇</button>
+    <!-- Cross-Chamber Pulse & Arsenal -->
+    <button id="ars-pulse-btn" onclick="arsPulseOpen()" title="Cross-Chamber Pulse (all rooms + AI processed)" style="background:none;border:none;border-left:1px solid var(--border);padding:0 11px;cursor:pointer;height:100%;flex-shrink:0;color:var(--ink-3);font-size:13px;line-height:1;font-family:'DM Mono',monospace;">⇄</button>
+    <button id="ars-btn" onclick="arsToggle()" title="Arsenal" style="background:none;border:none;border-left:1px solid var(--border);padding:0 14px;cursor:pointer;height:100%;flex-shrink:0;color:#c8902a;font-size:15px;line-height:1;">◇</button>
     <button id="ars-save-btn" onclick="arsSaveHere()" title="Save to Arsenal (with the history of how it got here)" style="background:none;border:none;padding:0 12px 0 2px;cursor:pointer;height:100%;flex-shrink:0;color:#c8902a;font-size:11px;letter-spacing:0.08em;line-height:1;font-family:'DM Mono',monospace;">+save</button>
     <!-- Chamber menu trigger — wave symbol -->
     <button id="nav-menu-btn" onclick="toggleChamberMenu()" style="background:none;border:none;border-left:1px solid var(--border);padding:0 18px;cursor:pointer;display:flex;align-items:center;height:100%;flex-shrink:0;" title="Chambers">
@@ -12646,11 +12647,44 @@ window.addEventListener('popstate', () => {
 // One place for: URL + model resolution, HTTP status check, response-shape
 // normalising (body/choices), reasoning-model token budgets, carried-context
 // injection, and guaranteed reply logging. Resolves to { text, error, status, model }.
+System.crossContext = function (excludeCh) {
+  try {
+    const parts = [];
+    const seenCh = new Set();
+    if (typeof arsLog !== 'undefined' && Array.isArray(arsLog)) {
+      for (let i = 0; i < arsLog.length && parts.length < 5; i++) {
+        const l = arsLog[i];
+        if (!l || !l.ch || l.ch === excludeCh || seenCh.has(l.ch)) continue;
+        const txt = typeof arsReplyOf === 'function' ? arsReplyOf(l) : (l.r || '');
+        if (!txt) continue;
+        seenCh.add(l.ch);
+        const label = typeof arsChName === 'function' ? arsChName(l.ch) : l.ch;
+        parts.push(`[${label} AI] ${String(txt).replace(/\s+/g, ' ').trim().slice(0, 140)}`);
+      }
+    }
+    if (typeof arsAllRoomsItems === 'function') {
+      const items = arsAllRoomsItems();
+      let rawCount = 0;
+      for (let i = 0; i < items.length && rawCount < 5; i++) {
+        const it = items[i];
+        if (!it || !it.chamber || it.chamber === excludeCh || it.origin === 'ai' || seenCh.has('raw:' + it.chamber)) continue;
+        if (!it.text) continue;
+        seenCh.add('raw:' + it.chamber);
+        rawCount++;
+        const label = typeof arsChName === 'function' ? arsChName(it.chamber) : it.chamber;
+        parts.push(`[${label}] ${String(it.text).replace(/\s+/g, ' ').trim().slice(0, 120)}`);
+      }
+    }
+    if (!parts.length) return '';
+    return 'CROSS-CHAMBER MEMORY (recent raw + AI-processed signals across your other chambers; use quietly if relevant):\n' + parts.join('\n');
+  } catch (e) { return ''; }
+};
+
 const AI = {
   // reasoning models spend max_tokens thinking first — a small cap leaves `content` empty
   isReasoning(model) { return /gpt-oss|qwen|compound|deepseek-r1|reason|think|\bo[13]\b/i.test(String(model || '')); },
   tokens(model, wanted) { wanted = wanted || 1000; return AI.isReasoning(model) ? Math.max(wanted, 3000) : wanted; },
-  async ask({ chamber, system, user, messages, maxTokens }) {
+  async ask({ chamber, system, user, messages, maxTokens, skipCross }) {
     const ch = chamber || (typeof D !== 'undefined' ? D.chamber : '');
     const url = getWorkerUrlForChamber(ch) || getWorkerUrl();
     if (!url) return { text: '', error: 'No Worker URL set' };
@@ -12660,7 +12694,7 @@ const AI = {
     if (messages) msgs.push(...messages.map(m => Object.assign({}, m)));
     else if (user != null) msgs.push({ role: 'user', content: String(user) });
 
-    // Capture the clean user prompt before injecting carried-memory block
+    // Capture the clean user prompt before injecting carried/cross-chamber memory
     const lastUser = [...msgs].reverse().find(m => m && m.role === 'user' && typeof m.content === 'string');
     const cleanUserText = typeof arsCleanUser === 'function' ? arsCleanUser(lastUser ? lastUser.content : '') : (lastUser ? lastUser.content : '');
 
@@ -12670,6 +12704,12 @@ const AI = {
     if (carrying && msgs[0] && typeof msgs[0].content === 'string' && msgs[0].content.indexOf('CARRIED FROM') !== 0 && typeof arsCarryBlock === 'function') {
       const blk = arsCarryBlock();
       if (blk) msgs[0].content = blk + '\n\n' + msgs[0].content;
+    }
+
+    // Inject automatic cross-chamber memory across all chambers
+    if (!skipCross && msgs[0] && typeof msgs[0].content === 'string' && msgs[0].content.indexOf('CROSS-CHAMBER MEMORY') === -1 && typeof System.crossContext === 'function') {
+      const crossBlk = System.crossContext(ch);
+      if (crossBlk) msgs[0].content = msgs[0].content + '\n\n' + crossBlk;
     }
 
     let res, data;
@@ -13091,6 +13131,46 @@ function arsAllRoomsItems() {
       });
     });
   } catch (e) {}
+  // 10. Train reps (dr_train)
+  try {
+    JSON.parse(localStorage.getItem('dr_train') || '[]').slice(0, 40).forEach((tr, idx) => {
+      if (!tr || !tr.data) return;
+      const body = Object.entries(tr.data).map(([k, v]) => v ? k + ': ' + v : '').filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'train:' + idx, chamber: 'train', title: tr.skill || 'Train rep',
+        text: body, date: tr.date || '', origin: 'me', badge: 'train rep'
+      });
+    });
+  } catch (e) {}
+  // 11. Wiring nodes (dr_ned_nodes / window.nodalNodes)
+  try {
+    const wNodes = (typeof window !== 'undefined' && Array.isArray(window.nodalNodes) && window.nodalNodes.length)
+      ? window.nodalNodes
+      : JSON.parse(localStorage.getItem('dr_ned_nodes') || '[]');
+    if (Array.isArray(wNodes) && wNodes.length) {
+      const txt = wNodes.map(n => `[${n.layer || 'wiring'}] ${n.text || ''}`).filter(Boolean).join('\n');
+      if (txt) {
+        items.push({
+          key: 'wiring:0', chamber: 'wiring', title: 'Internal Wiring (' + wNodes.length + ' nodes)',
+          text: txt, date: '', origin: 'me', badge: 'wiring'
+        });
+      }
+    }
+  } catch (e) {}
+  // 12. Processed AI replies across all chambers (arsLog)
+  try {
+    (typeof arsLog !== 'undefined' ? arsLog : []).slice(0, 60).forEach((l, idx) => {
+      if (!l) return;
+      const reply = typeof arsReplyOf === 'function' ? arsReplyOf(l) : (l.r || '');
+      if (!reply) return;
+      items.push({
+        key: 'aireply:' + idx, chamber: l.ch || 'load', title: 'AI processed',
+        text: (l.u ? 'You: ' + String(l.u).slice(0, 140) + '\n\n' : '') + reply,
+        date: typeof arsFmtT === 'function' ? arsFmtT(l.t) : '', origin: 'ai', badge: 'ai processed'
+      });
+    });
+  } catch (e) {}
   return items;
 }
 let _arsRoomCache = [];
@@ -13430,6 +13510,99 @@ function arsCarryPill() {
 }
 function arsCarryClear() { arsCarry = null; _arsCarryExpanded = false; arsCarryPill(); try { arsRender(); } catch (err) {} }
 (function () { const _g = go; go = function (c) { _g(c); arsCarryPill(); }; })();
+
+// ── Cross-Chamber Pulse (1-tap access to raw + AI-processed across all chambers) ──
+let _arsPulseCache = [];
+function arsPulseOpen() {
+  let m = document.getElementById('ars-pulse-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ars-pulse-modal';
+    m.style.cssText = "display:none;position:fixed;inset:0;z-index:210;background:rgba(8,8,14,0.88);backdrop-filter:blur(8px);padding:20px 14px;overflow-y:auto;font-family:'DM Mono',monospace;";
+    m.onclick = (e) => { if (e.target === m) arsPulseClose(); };
+    document.body.appendChild(m);
+  }
+  arsPulseRender();
+  m.style.display = 'block';
+}
+function arsPulseClose() {
+  const m = document.getElementById('ars-pulse-modal');
+  if (m) m.style.display = 'none';
+}
+function arsPulseUse(idx, where) {
+  const it = _arsPulseCache[idx];
+  if (!it) return;
+  const ch = D.chamber;
+  const el = where === 'ai' ? arsAIInput(ch) : arsActiveInput(ch);
+  if (!el) { arsToast('no ' + (where === 'ai' ? 'AI' : 'input') + ' field in ' + arsChName(ch)); return; }
+  if (!el.value.includes(it.text)) arsInsert(el, it.text);
+  arsPulseClose();
+  arsToast('pulled from ' + arsChName(it.chamber) + ' into ' + arsChName(ch));
+}
+function arsPulseTake(idx, dest) {
+  const it = _arsPulseCache[idx];
+  if (!it || !dest) return;
+  const saved = arsenalSave({ text: it.text, title: it.title || arsChName(it.chamber), chamber: it.chamber, origin: it.origin || 'me' });
+  if (!saved) return;
+  arsPulseClose();
+  arsTakeTo(saved.id, dest, { from: it.chamber, input: it.text, reply: it.origin === 'ai' ? it.text : '' });
+}
+function arsPulseRender() {
+  const m = document.getElementById('ars-pulse-modal');
+  if (!m) return;
+  const cur = D.chamber;
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : ORB.nodes;
+  const allItems = typeof arsAllRoomsItems === 'function' ? arsAllRoomsItems() : [];
+  _arsPulseCache = [];
+
+  const hasAI = !!arsAIInput(cur);
+  const takeOpts = '<option value="">take to →</option>' + chambers.map(n => `<option value="${arsEsc(n.id)}"${n.id === cur ? ' disabled' : ''}>${arsEsc(n.label)}</option>`).join('');
+
+  const cards = chambers.map(c => {
+    const chItems = allItems.filter(x => x.chamber === c.id);
+    const latestRaw = chItems.find(x => x.origin !== 'ai');
+    const latestAI = chItems.find(x => x.origin === 'ai');
+    if (!latestRaw && !latestAI) return '';
+
+    const rows = [latestRaw, latestAI].filter(Boolean).map(it => {
+      const idx = _arsPulseCache.length;
+      _arsPulseCache.push(it);
+      const isAI = it.origin === 'ai';
+      return `
+        <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;margin-top:7px;">
+          <div style="font-size:8px;letter-spacing:0.14em;text-transform:uppercase;color:${isAI ? '#c8902a' : 'var(--ink-4)'};margin-bottom:3px;">${isAI ? 'AI processed' : arsEsc(it.badge || 'saved')}${it.date ? ' · ' + arsEsc(it.date) : ''}</div>
+          <div style="font-size:11px;color:var(--ink-2);line-height:1.45;margin-bottom:6px;">${arsEsc(it.text.slice(0, 150))}${it.text.length > 150 ? '…' : ''}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button class="ars-act" style="margin:0;" onclick="arsPulseUse(${idx},'input')">use here</button>
+            ${hasAI ? `<button class="ars-act" style="margin:0;" onclick="arsPulseUse(${idx},'ai')">→ ai</button>` : ''}
+            <select onchange="arsPulseTake(${idx},this.value);this.value=''" style="background:transparent;border:1px solid rgba(200,144,42,0.35);color:#c8902a;font-family:inherit;font-size:9px;padding:3px 5px;">${takeOpts}</select>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div style="border:1px solid ${c.id === cur ? 'rgba(200,144,42,0.5)' : 'var(--border)'};padding:11px 13px;margin-bottom:10px;background:rgba(16,14,20,0.94);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:${c.id === cur ? '#c8902a' : 'var(--ink)'};">${arsEsc(c.label)}${c.id === cur ? ' (here)' : ''}</span>
+          <span style="font-size:9px;color:var(--ink-4);">${chItems.length} item${chItems.length === 1 ? '' : 's'}</span>
+        </div>
+        ${rows}
+      </div>`;
+  }).filter(Boolean).join('');
+
+  m.innerHTML = `
+    <div style="max-width:640px;margin:0 auto;background:#0d0b10;border:1px solid rgba(200,144,42,0.35);padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#c8902a;">⇄ Cross-Chamber Pulse</div>
+          <div style="font-size:10px;color:var(--ink-4);margin-top:3px;">Latest raw data &amp; AI-processed insights from every room — pull into ${arsEsc(arsChName(cur))} in 1 tap.</div>
+        </div>
+        <button onclick="arsPulseClose()" style="background:none;border:none;color:var(--ink-3);font-size:18px;cursor:pointer;padding:4px 8px;">✕</button>
+      </div>
+      ${cards || '<div style="padding:20px 0;font-size:11px;color:var(--ink-4);">No saved data or AI replies across chambers yet.</div>'}
+    </div>`;
+}
+
 
 
 // ── Persistent AI activity log + per-entry trail ──────────────

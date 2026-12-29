@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="THE SYSTEM">
   <meta name="theme-color" content="#080810">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="1.4.0">
+<meta name="app-version" content="1.4.1">
 <title>the system</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -4946,31 +4946,35 @@ Be honest. Be kind. Be sharp. This is the mirror that shows him who he actually 
 
 async function readForge() {
   const tools = JSON.parse(localStorage.getItem('dr_forge') || '[]');
+  const games = JSON.parse(localStorage.getItem('dr_game_history') || '[]').slice(0, 12);
   const out = document.getElementById('forge-read-out');
-  if (!tools.length) {
-    if (out) { out.textContent = 'No tools forged yet.'; out.style.display = 'block'; }
+  if (!tools.length && !games.length) {
+    if (out) { out.textContent = 'No tools forged or game rounds played yet.'; out.style.display = 'block'; }
     return;
   }
 
-  const toolsSummary = tools.map(t =>
-    `[${t.status||'active'}] ${t.name}${t.desc ? ' — ' + t.desc : ''}${t.tags?.length ? ' ('+t.tags.join(', ')+')' : ''}`
-  ).join('\n');
+  const toolsSummary = tools.length
+    ? tools.map(t => `[${t.status||'active'}] ${t.name}${t.desc ? ' — ' + t.desc : ''}${t.tags?.length ? ' ('+t.tags.join(', ')+')' : ''}`).join('\n')
+    : '(none yet)';
+  const gamesSummary = games.length
+    ? games.map(g => `[${g.gameTitle||'Game'}] ${g.roundName||'Round'} — ${g.choices||''}${g.takeaway ? ' | ' + g.takeaway : ''}`).join('\n')
+    : '(none yet)';
 
   if (out) { out.textContent = 'reading your forge…'; out.style.display = 'block'; }
 
   const sys = `You are doing an AI read of the FORGE chamber for ${WHO}.
 
-FORGE is where he builds and tracks his tools — instruments, techniques, systems he has made or is testing.
+FORGE is where he builds and tracks his tools AND practices fast decision/pattern games.
 
-Read the tool inventory and give a diagnostic:
-1. **What the forge reveals** — what kind of builder is this, based on what he's made and what he's testing
-2. **Active vs stalled** — which tools are live, which have gone quiet, what that pattern says
-3. **The gap** — what kind of tool is missing from this forge that would serve how he works
-4. **One thing** — the single tool here that, if sharpened further, would compound the most
+Read both his forged tools and recent game rounds and give a diagnostic:
+1. **What the forge reveals** — what kind of builder and decision-maker is emerging from his tools and game moves
+2. **Active vs stalled** — which tools or habits are live, which are repeating or stalling
+3. **The gap** — what kind of tool or move is missing from this forge that would serve how he works
+4. **One thing** — the single tool or move here that, if sharpened further, would compound the most
 
 Read it like a craftsman looking at another craftsman's workshop. Direct. No flattery.`;
 
-  const r = await AI.ask({ chamber: 'forge', system: sys, user: `Forge inventory:\n${toolsSummary}`, maxTokens: 700 });
+  const r = await AI.ask({ chamber: 'forge', system: sys, user: `Forge inventory:\n${toolsSummary}\n\nRecent Forge game rounds:\n${gamesSummary}`, maxTokens: 700 });
   if (!out) return;
   if (r.error === 'No Worker URL set') out.textContent = 'Connect worker to get an AI read.';
   else if (r.error) out.textContent = 'Read failed (' + r.error + ')';
@@ -6581,12 +6585,52 @@ function feedSimToIntelligence(simEntry, transcript, debrief) {
   ls('dr_crit_targets', critTargets);
 }
 
-// Override the Pattern Recognition exercise to include sim data
+function feedGameToIntelligence(entry) {
+  if (!entry) return null;
+  const text = [
+    `[FORGE · ${entry.gameTitle || 'Game'}] ${entry.roundName || 'Round'}`,
+    entry.situation ? `Situation: ${entry.situation}` : '',
+    entry.choices ? `My moves / guesses: ${entry.choices}` : '',
+    entry.takeaway ? `Takeaway: ${entry.takeaway}` : ''
+  ].filter(Boolean).join('\n');
+
+  const patternEntry = {
+    text,
+    preview: `[GAME: ${(entry.gameTitle || 'Forge').slice(0, 18)}] ${(entry.takeaway || entry.choices || entry.situation || '').slice(0, 80)}`,
+    date: entry.date,
+    resolved: false,
+    fromForgeGame: true,
+    id: arsId(), chamber: 'forge', origin: 'me', usedIn: [], ts: Date.now(),
+    gameId: entry.gameId || '',
+    roundName: entry.roundName || ''
+  };
+  D.arsenal.unshift(patternEntry);
+  arsTrim();
+  ls('dr_arsenal', D.arsenal);
+  try { renderArsenal(); } catch (e) {}
+
+  if (entry.takeaway || entry.choices) {
+    const critTarget = {
+      text: `${entry.roundName || entry.gameTitle || 'Forge round'}: ${entry.choices || ''} — ${entry.takeaway || ''}`.trim(),
+      preview: (entry.takeaway || entry.choices || '').slice(0, 90),
+      date: entry.date,
+      fromForgeGame: true,
+      context: `From ${entry.gameTitle || 'Forge game'} (${entry.roundName || 'round'})`
+    };
+    const critTargets = JSON.parse(localStorage.getItem('dr_crit_targets') || '[]');
+    critTargets.unshift(critTarget);
+    if (critTargets.length > 20) critTargets.pop();
+    ls('dr_crit_targets', critTargets);
+  }
+  return patternEntry.id;
+}
+
+// Override the Pattern Recognition exercise to include sim + forge game data
 function getPatternEntries() {
-  // Combine Load entries + simulation debriefs
-  const loadEntries = D.arsenal.filter(arsIsLoad).slice(0, 4);
+  const loadEntries = D.arsenal.filter(arsIsLoad).slice(0, 3);
   const simEntries  = D.arsenal.filter(e => e.fromSim).slice(0, 2);
-  return [...loadEntries, ...simEntries].slice(0, 6);
+  const gameEntries = D.arsenal.filter(e => e.fromForgeGame).slice(0, 2);
+  return [...loadEntries, ...simEntries, ...gameEntries].slice(0, 6);
 }
 
 // Override Critical Thinking to use sim responses when available
@@ -6610,7 +6654,8 @@ function getCritTarget() {
 async function runWeekly() {
   const trainLog  = JSON.parse(localStorage.getItem('dr_train') || '[]');
   const simLog    = JSON.parse(localStorage.getItem('dr_simlog') || '[]');
-  if(trainLog.length < 3 && simLog.length < 1) return;
+  const gameLog   = JSON.parse(localStorage.getItem('dr_game_history') || '[]');
+  if(trainLog.length < 3 && simLog.length < 1 && gameLog.length < 1) return;
 
   const think = document.getElementById('weekly-think');
   const body  = document.getElementById('weekly-body');
@@ -6656,7 +6701,8 @@ Be specific. Reference actual content from the data. Be honest. This is the week
   const trainCount2 = week.length;
   const simCount2 = simLog.slice(0,5).length;
   const loadCount3 = D.arsenal.filter(arsIsLoad).slice(0,5).length;
-  const hasData = trainCount2 > 0 || simCount2 > 0 || loadCount3 > 0;
+  const gameCount2 = gameLog.slice(0,8).length;
+  const hasData = trainCount2 > 0 || simCount2 > 0 || loadCount3 > 0 || gameCount2 > 0;
 
   let out = '';
   if (!hasData) {
@@ -6675,6 +6721,9 @@ Be specific. Reference actual content from the data. Be honest. This is the week
     }
     if (simCount2 > 0) {
       out += `${simCount2} simulation${simCount2>1?'s':''} run — that's real pressure exposure, not just theory. `;
+    }
+    if (gameCount2 > 0) {
+      out += `${gameCount2} Forge game round${gameCount2>1?'s':''} played — live pattern practice in motion. `;
     }
     if (loadCount3 > 0) {
       out += `${loadCount3} load entries — the system is being used for live processing, not just training.`;
@@ -6726,14 +6775,23 @@ function setSimDiff(el){
   el.classList.add('on'); simDiff=el.dataset.d;
 }
 
+function getForgeGameSignals(limit){
+  try {
+    const hist = JSON.parse(localStorage.getItem('dr_game_history') || '[]').slice(0, limit || 5);
+    if (!hist.length) return '';
+    return hist.map(g => `${g.gameTitle||'Game'} (${g.roundName||'Round'}): ${g.choices||''}${g.takeaway ? ' -> ' + g.takeaway : ''}`).join('\n');
+  } catch { return ''; }
+}
+
 function buildSimSystem(){
+  const forgeSignals = getForgeGameSignals(4);
   return `You are a simulation engine inside THE SYSTEM, built for ${WHO}
 
 SIMULATION MODE: Play a realistic character. Stay completely in character. Do NOT break character to give advice, reassure, or soften. Create real friction.
 
 Situation type: ${SIM_TYPES[simType]}
 Difficulty: ${SIM_DIFFICULTY[simDiff]}
-
+${forgeSignals ? `\nRecent Forge pattern practice (use quietly as background pressure if relevant, never mention games):\n${forgeSignals}\n` : ''}
 Rules:
 - Respond only as the character. No stage directions.
 - If he gives vague or emotional answers, press him.
@@ -10547,12 +10605,19 @@ function forgeRecordRound(rec) {
   const entry = Object.assign({ id: 'gr_' + Date.now().toString(36), ts: Date.now(), date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }, rec);
   gameHistory.unshift(entry);
   saveGameHistory();
+  try {
+    if (typeof feedGameToIntelligence === 'function') {
+      entry.arsenalId = feedGameToIntelligence(entry);
+      saveGameHistory();
+    }
+  } catch (e) {}
   _lastForgePayload = entry;
   return entry;
 }
 
-// Tap-only handoff: Forge -> Simulate / Train / Arsenal
+// Tap-only handoff: Forge -> Simulate / Train / Any Chamber / Arsenal
 function forgePassRound(dest, payloadObj) {
+  if (!dest) return;
   const p = payloadObj || _lastForgePayload;
   if (!p) return;
   const text = [
@@ -10562,7 +10627,11 @@ function forgePassRound(dest, payloadObj) {
     p.takeaway ? `Takeaway: ${p.takeaway}` : ''
   ].filter(Boolean).join('\n');
 
-  const saved = arsenalSave({ text, title: p.roundName || p.gameTitle || 'Forge game', chamber: 'forge', origin: 'me' });
+  let saved = (p.arsenalId && D.arsenal.find(x => x.id === p.arsenalId)) || null;
+  if (!saved) {
+    saved = arsenalSave({ text, title: p.roundName || p.gameTitle || 'Forge game', chamber: 'forge', origin: 'me' });
+    if (saved) { p.arsenalId = saved.id; saveGameHistory(); }
+  }
   if (dest === 'arsenal') {
     arsToast('saved game round to Arsenal');
     try { arsRender(); } catch (e) {}
@@ -10581,11 +10650,19 @@ function forgePassRound(dest, payloadObj) {
 }
 
 function forgeHandoffButtonsHTML() {
+  const chambers = typeof System.allChambers === 'function' ? System.allChambers() : [];
+  const opts = chambers
+    .filter(c => c.id !== 'forge')
+    .map(c => `<option value="${System.esc(c.id)}">${System.esc(c.label)}</option>`)
+    .join('');
   return `
     <div class="fg-handoffs">
       <button class="btn-ghost" onclick="forgePassRound('sim')" style="font-size:10px;border:1px solid rgba(204,122,56,0.45);color:var(--sim);padding:5px 10px;">→ Simulate</button>
       <button class="btn-ghost" onclick="forgePassRound('train')" style="font-size:10px;border:1px solid rgba(56,168,204,0.45);color:var(--train);padding:5px 10px;">→ Train</button>
-      <button class="btn-ghost" onclick="forgePassRound('arsenal')" style="font-size:10px;border:1px solid rgba(200,144,42,0.4);color:#c8902a;padding:5px 10px;">+save round</button>
+      <select onchange="if(this.value){forgePassRound(this.value);this.value='';}" style="background:transparent;border:1px solid rgba(200,144,42,0.45);color:#c8902a;font-family:inherit;font-size:10px;letter-spacing:0.08em;padding:5px 8px;">
+        <option value="">take to →</option>
+        ${opts}
+      </select>
     </div>`;
 }
 

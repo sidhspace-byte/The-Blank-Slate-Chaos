@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="THE SYSTEM">
   <meta name="theme-color" content="#080810">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="1.3.2">
+<meta name="app-version" content="1.4.0">
 <title>the system</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -835,6 +835,52 @@ body.has-carry-bar .chamber {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+/* ── FORGE MINI-GAMES & CREATOR ── */
+.fg-games-wrap { margin-bottom: 28px; }
+.fg-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.fg-game-card { background: rgba(18,16,20,0.85); border: 1px solid var(--border); padding: 14px; cursor: pointer; transition: border-color 0.2s; }
+.fg-game-card:hover, .fg-game-card.on { border-color: var(--forge); }
+.fg-game-title { font-size: 12px; color: var(--ink); letter-spacing: 0.06em; margin-bottom: 4px; }
+.fg-game-sub { font-size: 11px; color: var(--ink-3); line-height: 1.45; }
+.fg-game-tag { display: inline-block; margin-top: 8px; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--forge); border: 1px solid rgba(200,144,58,0.35); padding: 2px 6px; }
+.fg-stage { background: #0c0b0e; border: 1px solid var(--border2); padding: 16px; margin-bottom: 18px; }
+.fg-stage-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--ink-3); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.cg-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 12px 0; max-width: 340px; }
+.cg-cell { aspect-ratio: 1; border-radius: 3px; background: var(--surface); border: 1px solid var(--border2); position: relative; transition: all 0.35s; }
+.cg-cell.bad { background: rgba(224,42,24,0.38); border-color: var(--red); }
+.cg-cell.fl::after { content: ""; position: absolute; inset: 28%; border-radius: 50%; background: var(--ink); }
+.cg-cell.dim { opacity: 0.16; }
+.cg-key { display: flex; gap: 12px; font-size: 10px; color: var(--ink-3); flex-wrap: wrap; margin-bottom: 10px; }
+.cg-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.cg-big { font-size: 28px; color: var(--warm-2); text-align: center; margin: 8px 0 4px; }
+.cg-lr { display: grid; grid-template-columns: 1fr 48px; gap: 3px 8px; margin: 8px 0; align-items: center; }
+.cg-lt { grid-column: 1 / 3; font-size: 11px; color: var(--ink-2); }
+.cg-bw { height: 10px; background: var(--surface); border: 1px solid var(--border2); border-radius: 2px; overflow: hidden; }
+.cg-bf { height: 100%; background: var(--red); transition: width 0.45s; }
+.cg-lp { font-size: 11px; text-align: right; color: var(--ink-2); }
+.cg-box { background: var(--surface); border: 1px solid var(--border); padding: 12px; margin: 10px 0; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.salt-meters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; margin: 12px 0; }
+.salt-m { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-2); }
+.salt-m b { width: 52px; font-weight: 400; color: var(--ink-3); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.salt-seg { display: flex; gap: 3px; }
+.salt-seg i { width: 12px; height: 6px; border-radius: 1px; background: var(--border2); display: inline-block; }
+.salt-seg i.on { background: var(--ink); }
+.salt-m.h .salt-seg i.on { background: var(--red); }
+.salt-slots { display: flex; gap: 6px; margin: 12px 0 8px; flex-wrap: wrap; }
+.salt-slot { min-width: 92px; min-height: 34px; border: 1px dashed var(--border2); padding: 6px 10px; font-size: 11px; color: var(--ink-3); background: transparent; text-align: left; cursor: pointer; font-family: 'DM Mono', monospace; }
+.salt-slot.f { border: 1px solid var(--warm); color: var(--warm-2); }
+.salt-moves { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.salt-mv { background: var(--surface); border: 1px solid var(--border2); padding: 5px 10px; font-size: 11px; color: var(--ink-2); cursor: pointer; font-family: 'DM Mono', monospace; }
+.salt-mv:hover { border-color: var(--warm); }
+.salt-mv.used { opacity: 0.28; }
+.salt-row { border-top: 1px solid var(--border); padding: 8px 0; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+.salt-row:first-of-type { border-top: 0; }
+.salt-v { float: right; font-weight: 500; }
+.salt-v.p { color: #5cc29a; }
+.salt-v.n { color: var(--red); }
+.fg-handoffs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+@media (max-width: 520px) { .salt-meters { grid-template-columns: 1fr; } }
 
 /* ── LENS CHAMBER ── */
 #ch-lens .ch-name { color: var(--red); }
@@ -3152,6 +3198,19 @@ body.has-carry-bar .chamber {
         <div class="ch-line"></div>
       </div>
       <div class="ch-prompt">A problem without a tool is just a pattern repeating. Build the tool.</div>
+
+      <!-- Mini-games (Forge -> Simulate -> Train) -->
+      <div class="fg-games-wrap" id="forge-games-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--forge);">Games · Forge → Simulate → Train</div>
+          <button class="btn-ghost" onclick="fgcToggle()" style="font-size:9px;padding:4px 10px;border:1px solid var(--border2);">+ create game</button>
+        </div>
+        <div class="fg-shelf" id="forge-game-shelf"></div>
+        <div class="fg-stage" id="forge-game-creator" style="display:none;"></div>
+        <div class="fg-stage" id="forge-game-stage" style="display:none;"></div>
+      </div>
+
+      <div class="sep" style="margin:0 0 22px;"></div>
 
       <!-- Build a new tool -->
       <div class="forge-form" id="forge-form">
@@ -10374,6 +10433,7 @@ function fgRemove(id) {
 }
 
 function renderForge() {
+  if (typeof renderForgeGamesShelf === 'function') renderForgeGamesShelf();
   const list = document.getElementById('forge-list');
   if (!list) return;
   if (!forgeTools.length) {
@@ -10424,6 +10484,689 @@ function saveForgeTool(id) {
   t.trigger   = document.getElementById('fedit-ft-' + id)?.value.trim() || '';
   localStorage.setItem('dr_forge', JSON.stringify(forgeTools));
   renderForge();
+}
+
+// ══════════════════════════════════════════════════════════════
+// FORGE MINI-GAMES — Data-driven templates (Crowd + Salt)
+// Flow: Forge -> Simulate -> Train (by taps only)
+// ══════════════════════════════════════════════════════════════
+const CROWD_GAME_DEFAULT = {
+  id: 'crowd',
+  template: 'crowd',
+  title: 'The crowd game',
+  subtitle: 'Bayes’ theorem — picture 100 cases, keep only what matches the evidence.',
+  rounds: [
+    {name:"The slab gauge",things:"slabs",bad:"actually bad",ev:"The gauge flags it",q:"This slab got flagged. Chance it is actually bad?",B:10,H:8,F:9,mode:"flag",move:"Good gauge, but fine slabs are so many that false alarms nearly match real hits."},
+    {name:"Same gauge, new crowd",things:"slabs",bad:"actually bad",ev:"The gauge flags it",q:"Same gauge, but now half the slabs are bad. Flagged slab: chance it is bad?",B:50,H:40,F:10,mode:"flag",move:"Same test accuracy, very different answer. The starting crowd matters as much as the test."},
+    {name:"Spam filter",things:"emails",bad:"spam",ev:"The filter flags it",q:"An email got flagged. Chance it is spam?",B:30,H:27,F:7,mode:"flag",move:"When the thing is common, the same kind of test becomes far more trustworthy."},
+    {name:"Smoke alarm",things:"evenings",bad:"a real fire",ev:"The alarm goes off",q:"The alarm is going off. Chance it is a real fire?",B:2,H:2,F:8,mode:"flag",move:"A rare event drowns in false alarms, even when the test never misses."},
+    {name:"Running late",things:"meetups with a friend",bad:"she is seriously late",ev:"She texts “running behind”",q:"She just texted “running behind”. Chance she is seriously late?",B:20,H:14,F:8,mode:"flag",move:"Works on people too. Count who sends that message, late or not."},
+    {name:"No flag this time",things:"slabs",bad:"actually bad",ev:"The gauge flags it",q:"This slab was NOT flagged. Chance it is actually bad?",B:10,H:8,F:9,mode:"noflag",move:"No flag still moves your belief. Here it drops from 10% to about 2%."}
+  ],
+  level2: [
+    {name:"Two gauges",prior:.1,story:"Same start as before: 10% of slabs are bad. This time two gauges from different companies are used.",steps:[{t:"Gauge A flags it",lr:8,why:"Fires in 80% of bad slabs and 10% of fine ones. 80 ÷ 10 = ×8."},{t:"Gauge B, a different make, also flags it",lr:8,why:"A separate witness of the same quality: another ×8. Independent evidence stacks."}],move:"10% → 47% → 88%. Two independent small steps made a big climb."},
+    {name:"The echo",prior:.1,story:"Same start: 10% bad. Gauge A has flagged this slab.",steps:[{t:"Gauge A flags it",lr:8,why:"×8, as before."},{t:"A colleague says “it’s bad”. He read Gauge A’s printout.",lr:1,why:"He is repeating Gauge A, not measuring anything. Same source again adds nothing: ×1."}],move:"More voices is not more evidence. Ask where each one got it."},
+    {name:"Strong-looking, weak evidence",prior:.1,story:"Same start: 10% bad. Gauge A has flagged this slab.",steps:[{t:"Gauge A flags it",lr:8,why:"×8, as before."},{t:"A tap test sounds hollow",lr:1.5,why:"Hollow in 90% of bad slabs, but also in 60% of fine ones. 90 ÷ 60 = ×1.5. Big hit rate, tiny ratio."}],move:"Only the ratio counts: fires when true ÷ fires when false."},
+    {name:"Evidence against",prior:.1,story:"Same start: 10% bad. Gauge A has flagged this slab.",steps:[{t:"Gauge A flags it",lr:8,why:"×8, as before."},{t:"Gauge B, a different make, does NOT flag it",lr:2/9,why:"Stays quiet in 20% of bad slabs but 90% of fine ones. 20 ÷ 90 = ×0.22. Multipliers below 1 pull belief down."}],move:"Evidence against works with the same maths, just in reverse."},
+    {name:"The full test",prior:.02,story:"Bad slabs are rarer here: only 2% start out bad. Three pieces of evidence come in, one at a time.",steps:[{t:"Gauge A flags it",lr:8,why:"×8, as before."},{t:"Gauge B, a different make, also flags it",lr:8,why:"Independent: another ×8. From a low start, you need more than one rung."},{t:"Your supervisor says “B flagged it, so it’s bad”",lr:1,why:"That is Gauge B again, passed along. ×1."}],move:"Low start, two real pieces of evidence, one echo. Strike out the echo, multiply the rest."}
+  ]
+};
+
+const SALT_GAME_DEFAULT = {
+  id: 'salt',
+  template: 'salt',
+  title: 'Don’t brute force it (Salt)',
+  subtitle: 'Change a situation instead of pushing on it — up to 3 moves, smallest move wins.',
+  extraCost: 2, // Approved fix: each extra move past the first costs 2
+  labels: {BP:"Bigger picture",DT:"Disturb",IS:"Isolate",IN:"Integrate",DI:"Disintegrate",IV:"Invert",DC:"Discard",DL:"Diffuse / dilute",DF:"Defuse",DS:"Distract",CH:"Cheat"},
+  hints: {BP:"Zoom out. What kind of problem is this?",DT:"Poke it and watch what moves.",IS:"Pull out one piece, hold the rest still.",IN:"Join parts, or fold it into something bigger.",DI:"Break it into pieces.",IV:"Flip the direction.",DC:"Drop what isn’t needed.",DL:"Spread it out, add room around it.",DF:"Remove the trigger.",DS:"Park it, look elsewhere.",CH:"Same effect, without the cost. Or break a rule you understand."},
+  hotMoves: ["BP","DT","IS"],
+  situations: [
+    {t:"A ramp won’t fit the site. It needs more run than you have.",h:1,ti:3,c:4,z:2,g:{BP:[2,"Right: it’s about getting someone up a level, not the ramp as drawn."],IV:[3,"Lowering the arrival level cuts the climb itself."],DI:[2,"Flights and landings fit where one long run can’t."],DL:[2,"Spreading the level change across the approach removes the problem."],DC:[2,"Dropping the planter eating the length is cheap."],CH:[-3,"Slope limits are real. Someone else pays for this cheat."],DS:[-1,"The site won’t shrink while you look away."]}},
+    {t:"The client is furious about a delay. Meeting’s in five minutes.",h:5,ti:1,c:2,z:1,hot:1,g:{DF:[3,"Settle them first. Nothing lands while it’s burning."],DL:[1,"Some help, but defuse is the direct move."],DS:[1,"Parking it buys minutes, not trust."],BP:[2,"Useful, only once it’s cooled."],DT:[-2,"Poking a hot thing makes it hotter."],CH:[-2,"They’ll taste it."],DC:[-2,"You can’t drop the delay."]}},
+    {t:"Two juniors keep clashing. Nobody says why.",h:3,ti:3,c:3,z:3,g:{IS:[2,"Is it the two of them, or the task between them?"],DI:[2,"Split the ownership so they stop colliding."],IN:[2,"A shared goal can outrank the friction."],BP:[2,"Look at what the team is actually for."],DT:[1,"Learns something, with some risk."],DS:[-1,"It will compound while you look away."],DC:[-2,"Removing a person is a last resort, not a first move."]}},
+    {t:"80 unread messages. You feel stuck before you start.",h:2,ti:2,c:4,z:4,g:{DC:[3,"Most of it isn’t needed. Drop it."],DI:[2,"Sorting into piles makes it small."],DS:[-1,"It will still be 80, then 95."],IN:[-1,"Merging a pile doesn’t shrink it."],CH:[0,"Auto-filters help, but you still decide what stays."]}},
+    {t:"A year-long project feels endless. Motivation is draining.",h:1,ti:5,c:3,z:5,g:{DI:[3,"Cut it into pieces you can finish."],DL:[1,"A little: spread the effort over time."],BP:[1,"Helps with meaning, not with the load."],DC:[-1,"You can’t drop the project."],CH:[-1,"No shortcut for time."]}},
+    {t:"The entry hall must feel grand. The ceiling is capped.",h:0,ti:3,c:3,z:2,sig:1,g:{CH:[3,"The need is for the feeling, not the metres. Compress the entry, the hall feels taller."],IV:[2,"Go down to rise: sink the floor."],IN:[1,"Borrow height from outside with glass."],DT:[-1,"Nothing to test here."],DC:[0,"Nothing obvious to drop."]}},
+    {t:"A steel member fails the load check. The building needs it to work.",h:2,ti:3,c:4,z:2,g:{IS:[3,"Find the one member first."],IN:[2,"Tie it into the frame so the load has another path."],DL:[1,"Spreading load helps."],DI:[1,"Useful for checking, not for fixing."],CH:[-4,"This needs the substance, not the look of it."],DS:[-3,"It stays failed."]}},
+    {t:"Your point is right, but people shut down every time you make it.",h:3,ti:3,c:5,z:1,g:{DL:[3,"Too concentrated. Add room, time, context. It may be right and just too strong."],IV:[1,"Ask them what would make it wrong."],BP:[1,"Helps you see what they hear."],DC:[-2,"Don’t drop a right point. Dilute it first."],DT:[-1,"Pushing again tightens it."]}},
+    {t:"Something is off in the design. You can’t tell what.",h:0,ti:3,c:5,z:3,g:{IS:[3,"One thing at a time, until it shows itself."],DT:[2,"Poke and watch."],BP:[1,"Might reveal it."],DC:[-2,"You don’t know what to drop."],CH:[-2,"Nothing to cheat yet."]}}
+  ]
+};
+
+let customGames = (() => { try { return JSON.parse(localStorage.getItem('dr_custom_games') || '[]'); } catch { return []; } })();
+let gameHistory = (() => { try { return JSON.parse(localStorage.getItem('dr_game_history') || '[]'); } catch { return []; } })();
+let _activeForgeGameId = null;
+let _lastForgePayload = null;
+
+function saveCustomGames() { try { localStorage.setItem('dr_custom_games', JSON.stringify(customGames)); } catch (e) {} }
+function saveGameHistory() { try { localStorage.setItem('dr_game_history', JSON.stringify(gameHistory.slice(0, 120))); } catch (e) {} }
+function getAllForgeGames() { return [CROWD_GAME_DEFAULT, SALT_GAME_DEFAULT, ...customGames]; }
+
+function forgeRecordRound(rec) {
+  const entry = Object.assign({ id: 'gr_' + Date.now().toString(36), ts: Date.now(), date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }, rec);
+  gameHistory.unshift(entry);
+  saveGameHistory();
+  _lastForgePayload = entry;
+  return entry;
+}
+
+// Tap-only handoff: Forge -> Simulate / Train / Arsenal
+function forgePassRound(dest, payloadObj) {
+  const p = payloadObj || _lastForgePayload;
+  if (!p) return;
+  const text = [
+    `[FORGE · ${p.gameTitle || 'Game'}] ${p.roundName || 'Round'}`,
+    p.situation ? `Situation: ${p.situation}` : '',
+    p.choices ? `My moves / guesses: ${p.choices}` : '',
+    p.takeaway ? `Takeaway: ${p.takeaway}` : ''
+  ].filter(Boolean).join('\n');
+
+  const saved = arsenalSave({ text, title: p.roundName || p.gameTitle || 'Forge game', chamber: 'forge', origin: 'me' });
+  if (dest === 'arsenal') {
+    arsToast('saved game round to Arsenal');
+    try { arsRender(); } catch (e) {}
+    return;
+  }
+  if (!saved) return;
+  arsTakeTo(saved.id, dest, { from: 'forge', input: text, reply: p.takeaway || '' });
+  if (dest === 'sim') {
+    setTimeout(() => {
+      const ctxEl = document.getElementById('sim-context');
+      if (ctxEl && !ctxEl.value.includes(p.roundName || '')) {
+        ctxEl.value = text;
+      }
+    }, 220);
+  }
+}
+
+function forgeHandoffButtonsHTML() {
+  return `
+    <div class="fg-handoffs">
+      <button class="btn-ghost" onclick="forgePassRound('sim')" style="font-size:10px;border:1px solid rgba(204,122,56,0.45);color:var(--sim);padding:5px 10px;">→ Simulate</button>
+      <button class="btn-ghost" onclick="forgePassRound('train')" style="font-size:10px;border:1px solid rgba(56,168,204,0.45);color:var(--train);padding:5px 10px;">→ Train</button>
+      <button class="btn-ghost" onclick="forgePassRound('arsenal')" style="font-size:10px;border:1px solid rgba(200,144,42,0.4);color:#c8902a;padding:5px 10px;">+save round</button>
+    </div>`;
+}
+
+function renderForgeGamesShelf() {
+  const shelf = document.getElementById('forge-game-shelf');
+  if (!shelf) return;
+  const games = getAllForgeGames();
+  shelf.innerHTML = games.map(g => {
+    const isCustom = g.id !== 'crowd' && g.id !== 'salt';
+    const on = _activeForgeGameId === g.id ? ' on' : '';
+    return `
+      <div class="fg-game-card${on}" onclick="openForgeGame('${g.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div class="fg-game-title">${System.esc(g.title)}</div>
+          ${isCustom ? `<button onclick="event.stopPropagation();deleteCustomGame('${g.id}')" style="background:none;border:none;color:var(--ink-4);font-size:13px;cursor:pointer;padding:0;line-height:1;" title="Delete game">×</button>` : ''}
+        </div>
+        <div class="fg-game-sub">${System.esc(g.subtitle || '')}</div>
+        <span class="fg-game-tag">${g.template === 'crowd' ? 'bayes · grid' : 'salt · moves'}</span>
+      </div>`;
+  }).join('');
+}
+
+function closeForgeGame() {
+  _activeForgeGameId = null;
+  const st = document.getElementById('forge-game-stage');
+  if (st) { st.style.display = 'none'; st.innerHTML = ''; }
+  renderForgeGamesShelf();
+}
+
+function deleteCustomGame(id) {
+  customGames = customGames.filter(g => g.id !== id);
+  saveCustomGames();
+  if (_activeForgeGameId === id) closeForgeGame();
+  else renderForgeGamesShelf();
+}
+
+function openForgeGame(id) {
+  const game = getAllForgeGames().find(g => g.id === id);
+  if (!game) return;
+  _activeForgeGameId = id;
+  const cr = document.getElementById('forge-game-creator');
+  if (cr) cr.style.display = 'none';
+  renderForgeGamesShelf();
+  const stage = document.getElementById('forge-game-stage');
+  if (!stage) return;
+  stage.style.display = 'block';
+  if (game.template === 'crowd') runCrowdTemplate(game, stage);
+  else runSaltTemplate(game, stage);
+  stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── Template 1: Crowd Game Engine ─────────────────────────────
+function runCrowdTemplate(game, stage) {
+  const R = game.rounds || [];
+  const L2 = game.level2 || [];
+  let i = 0, score = 0, cells = [], j = 0, k = 1, s2 = 0, sbFrom = 'l1';
+  const fmt = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
+  const pr = o => o / (1 + o) * 100;
+  function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function mk(B,H,F,seed){ const a=[]; for(let n=0;n<100;n++){ const bad=n<B; a.push({bad,fl:bad?n<H:n-B<F}); } const r=rng(seed); for(let n=99;n>0;n--){ const m=Math.floor(r()*(n+1)); [a[n],a[m]]=[a[m],a[n]]; } return a; }
+  const gridHTML = () => '<div class="cg-grid" id="cg-g">' + cells.map(() => '<div class="cg-cell"></div>').join('') + '</div>';
+  const keyHTML = () => '<div class="cg-key"><span><i class="cg-sw" style="background:rgba(224,42,24,0.38);border:1px solid var(--red)"></i>bad</span><span><i class="cg-sw" style="background:var(--surface);border:1px solid var(--border2)"></i>fine</span><span><i class="cg-sw" style="background:var(--ink);border-radius:50%;transform:scale(.6)"></i>flagged</span></div>';
+  const barHTML = (t, p) => `<div class="cg-lr"><div class="cg-lt">${System.esc(t)}</div><div class="cg-bw"><div class="cg-bf" style="width:${p}%"></div></div><div class="cg-lp">${fmt(p)}%</div></div>`;
+
+  function topBar(left, right) {
+    return `<div class="fg-stage-top"><span>${left}</span><span>${right}</span><button onclick="closeForgeGame()" style="background:none;border:none;color:var(--ink-4);font-size:16px;cursor:pointer;padding:0;line-height:1;">×</button></div>`;
+  }
+
+  function intro() {
+    stage.innerHTML = topBar(System.esc(game.title), 'Level 1 & 2') +
+      `<p style="font-size:12px;color:var(--ink-2);line-height:1.6;">Evidence arrives. How much should you believe? Guess, then see the crowd that gives the real answer.</p>
+      <div class="cg-box">1. Picture 100 cases.<br>2. Keep only the ones that match your evidence.<br>3. Among those, count how many are the real thing.</div>
+      <p style="font-size:11px;color:var(--ink-3);">${R.length} rounds. Points for being close, not for being exact.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button class="btn" id="cg-go" style="border-color:var(--forge);color:var(--forge);">Start level 1</button>
+        ${L2.length ? `<button class="btn-ghost" id="cg-g3" style="border:1px solid var(--border2);padding:8px 12px;">Skip to level 2</button>` : ''}
+      </div>`;
+    stage.querySelector('#cg-go').onclick = () => { i = 0; score = 0; round(); };
+    const g3 = stage.querySelector('#cg-g3');
+    if (g3) g3.onclick = l2intro;
+  }
+
+  function round() {
+    const r = R[i]; cells = mk(r.B, r.H, r.F, i + 3);
+    stage.innerHTML = topBar(`Round ${i+1} of ${R.length}`, `Score ${score}`) +
+      `<div style="font-size:14px;color:var(--ink);margin-bottom:6px;">${System.esc(r.name)}</div>
+      <p style="font-size:12px;color:var(--ink-2);line-height:1.6;">Out of 100 ${System.esc(r.things)}, <b>${r.B}</b> are ${System.esc(r.bad)}.<br>${System.esc(r.ev)} in <b>${r.H}</b> of those ${r.B}.<br>It also happens in <b>${r.F}</b> of the other ${100 - r.B}.</p>
+      ${gridHTML()}${keyHTML()}
+      <p style="font-size:12px;color:var(--ink);margin-top:10px;">${System.esc(r.q)}</p>
+      <div class="cg-big" id="cg-v">50%</div>
+      <input type="range" id="cg-s" min="0" max="100" value="50" style="width:100%;accent-color:var(--warm);">
+      <button class="btn" id="cg-lock" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">Lock in my guess</button>
+      <div id="cg-out"></div>`;
+    stage.querySelector('#cg-s').oninput = e => { stage.querySelector('#cg-v').textContent = e.target.value + '%'; };
+    stage.querySelector('#cg-lock').onclick = () => reveal(+stage.querySelector('#cg-s').value);
+  }
+
+  function reveal(guess) {
+    const r = R[i], cs = stage.querySelectorAll('#cg-g .cg-cell'), m = r.mode === 'flag';
+    const match = c => m ? c.fl : !c.fl;
+    const den = cells.filter(match).length || 1;
+    const num = cells.filter(c => match(c) && c.bad).length;
+    const ans = num / den * 100;
+    stage.querySelector('#cg-s').disabled = true;
+    stage.querySelector('#cg-lock').style.display = 'none';
+    const out = stage.querySelector('#cg-out');
+    let h = '';
+    const step = (t, f) => setTimeout(() => { if (!document.body.contains(out)) return; f(); out.innerHTML = h; }, t);
+    out.innerHTML = '';
+    step(0, () => { cells.forEach((c, idx) => { if (c.bad) cs[idx].classList.add('bad'); }); h += '<p style="font-size:11px;color:var(--ink-3);margin:6px 0;">1. The hidden truth, in red.</p>'; });
+    step(950, () => { cells.forEach((c, idx) => { if (c.fl) cs[idx].classList.add('fl'); }); h += '<p style="font-size:11px;color:var(--ink-3);margin:6px 0;">2. Who the test flags.</p>'; });
+    step(1900, () => { cells.forEach((c, idx) => { if (!match(c)) cs[idx].classList.add('dim'); }); h += `<p style="font-size:11px;color:var(--ink-3);margin:6px 0;">3. Keep only your kind: ${den} ${m ? 'flagged' : 'unflagged'}. ${num} of them are ${System.esc(r.bad)}. ${num} ÷ ${den} = <b>${fmt(ans)}%</b></p>`; });
+    step(2900, () => {
+      const d = Math.abs(guess - ans), pts = Math.max(0, Math.round(100 - d * 2));
+      score += pts;
+      const v = d <= 5 ? 'Spot on.' : d <= 15 ? 'Close.' : 'Gut was off by ' + Math.round(d) + ' points.';
+      forgeRecordRound({
+        gameId: game.id, gameTitle: game.title, roundName: r.name,
+        situation: `${r.name}: ${r.q} (Base ${r.B}/100, hits ${r.H}/${r.B}, false alarms ${r.F}/${100-r.B})`,
+        choices: `Guessed ${guess}% · Real ${fmt(ans)}% (+${pts} pts)`,
+        takeaway: r.move
+      });
+      h += `<div class="cg-box"><b>You said ${guess}%. Real: ${fmt(ans)}%.</b> ${v} +${pts}<br><br>${System.esc(r.move)}${forgeHandoffButtonsHTML()}</div>
+        <button class="btn" id="cg-nx" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">${i < R.length - 1 ? 'Next round' : 'See results'}</button>`;
+    });
+    setTimeout(() => {
+      const nx = stage.querySelector('#cg-nx');
+      if (nx) nx.onclick = () => { i++; i < R.length ? round() : end(); };
+    }, 3000);
+  }
+
+  function end() {
+    const t = score / ((R.length || 1) * 100);
+    stage.innerHTML = topBar(System.esc(game.title), 'Level 1 Complete') +
+      `<div class="cg-big">${score} / ${R.length * 100}</div>
+      <p style="font-size:12px;color:var(--ink-2);line-height:1.6;">${t > .8 ? 'Your gut is well calibrated.' : t > .55 ? 'Decent. The crowd habit is forming.' : 'Normal. Gut says “strong test, so probably true”. The crowd says otherwise.'}</p>
+      <div class="cg-box">What to carry into life:<br>1. How common was this thing before the evidence? (the starting crowd)<br>2. How often does this evidence show up when it is NOT true? (false alarms)<br>Then count, do not feel.${forgeHandoffButtonsHTML()}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        ${L2.length ? `<button class="btn" id="cg-l2" style="border-color:var(--forge);color:var(--forge);">Level 2: stack the evidence</button>` : ''}
+        <button class="btn-ghost" id="cg-sb" style="border:1px solid var(--border2);padding:8px 12px;">Try your own numbers</button>
+        <button class="btn-ghost" id="cg-pa" style="border:1px solid var(--border2);padding:8px 12px;">Play again</button>
+      </div>`;
+    const l2b = stage.querySelector('#cg-l2'); if (l2b) l2b.onclick = l2intro;
+    stage.querySelector('#cg-sb').onclick = () => sandbox('l1');
+    stage.querySelector('#cg-pa').onclick = intro;
+  }
+
+  function l2intro() {
+    stage.innerHTML = topBar(System.esc(game.title), 'Level 2: Stack it') +
+      `<p style="font-size:12px;color:var(--ink-2);line-height:1.6;">Real life is never one test. Evidence arrives piece by piece, and each piece multiplies your odds.</p>
+      <div class="cg-box">Take 1000 slabs: 100 bad, 900 fine.<br>Gauge A flags 80 bad and 90 fine. Only those 170 are left (47%).<br>Gauge B looks only at those 170. It flags 64 bad and 9 fine (88%).<br>Each piece of evidence shrinks the crowd again.</div>
+      <p style="font-size:11px;color:var(--ink-3);">${L2.length} rounds. Spot independent evidence vs echoes vs weak ratios.</p>
+      <button class="btn" id="cg-g2" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">Start Level 2</button>`;
+    stage.querySelector('#cg-g2').onclick = () => { j = 0; s2 = 0; k = 1; l2round(); };
+  }
+
+  function l2round() {
+    const r = L2[j], n = r.steps.length, b = [r.prior * 100];
+    let o = r.prior / (1 - r.prior);
+    r.steps.forEach(s => { o *= s.lr; b.push(pr(o)); });
+    let bars = barHTML('Starting belief it is bad', b[0]);
+    for (let m = 1; m <= k; m++) bars += barHTML(r.steps[m - 1].t, b[m]);
+    stage.innerHTML = topBar(`Round ${j+1} of ${L2.length}`, `Score ${s2}`) +
+      `<div style="font-size:14px;color:var(--ink);margin-bottom:6px;">${System.esc(r.name)}</div>
+      <p style="font-size:12px;color:var(--ink-2);line-height:1.6;">${System.esc(r.story)}</p>${bars}
+      <p style="font-size:12px;color:var(--ink);margin-top:10px;">New evidence: ${System.esc(r.steps[k].t)}. How likely is it bad now?</p>
+      <div class="cg-big" id="cg-v">${Math.round(b[k])}%</div>
+      <input type="range" id="cg-s" min="0" max="100" value="${Math.round(b[k])}" style="width:100%;accent-color:var(--warm);">
+      <button class="btn" id="cg-lock" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">Lock in my guess</button>
+      <div id="cg-out"></div>`;
+    stage.querySelector('#cg-s').oninput = e => { stage.querySelector('#cg-v').textContent = e.target.value + '%'; };
+    stage.querySelector('#cg-lock').onclick = () => {
+      const g = +stage.querySelector('#cg-s').value, ans = b[k + 1], d = Math.abs(g - ans);
+      const pts = Math.max(0, Math.round(100 - d * 2)), last = k + 1 >= n;
+      s2 += pts;
+      stage.querySelector('#cg-s').disabled = true;
+      stage.querySelector('#cg-lock').style.display = 'none';
+      forgeRecordRound({
+        gameId: game.id, gameTitle: game.title, roundName: `${r.name} (step ${k+1})`,
+        situation: `${r.story} New evidence: ${r.steps[k].t}`,
+        choices: `Guessed ${g}% · Real ${fmt(ans)}% (+${pts} pts)`,
+        takeaway: last ? `${r.steps[k].why} ${r.move}` : r.steps[k].why
+      });
+      stage.querySelector('#cg-out').innerHTML = barHTML('Real answer', ans) +
+        `<div class="cg-box"><b>You said ${g}%. Real: ${fmt(ans)}%.</b> ${d <= 5 ? 'Spot on.' : d <= 15 ? 'Close.' : 'Off by ' + Math.round(d) + ' points.'} +${pts}<br><br>${System.esc(r.steps[k].why)}${last ? '<br><br>' + System.esc(r.move) : ''}${forgeHandoffButtonsHTML()}</div>
+        <button class="btn" id="cg-nx" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">${last ? (j < L2.length - 1 ? 'Next round' : 'See results') : 'Next evidence'}</button>`;
+      stage.querySelector('#cg-nx').onclick = () => { if (!last) { k++; l2round(); } else { j++; k = 1; j < L2.length ? l2round() : l2end(); } };
+    };
+  }
+
+  function l2end() {
+    stage.innerHTML = topBar(System.esc(game.title), 'Level 2 Complete') +
+      `<div class="cg-big">${s2} / 600</div>
+      <p style="font-size:12px;color:var(--ink-2);line-height:1.6;">${s2 > 480 ? 'You read evidence like a forecaster.' : s2 > 330 ? 'Solid. The traps are the hard part.' : 'Normal. Echoes and weak evidence fool almost everyone at first.'}</p>
+      <div class="cg-box">1. Each independent piece multiplies your odds.<br>2. Only the ratio matters (fires when true ÷ fires when false).<br>3. Echoes are ×1.<br>4. Evidence against pulls you down by the same maths.${forgeHandoffButtonsHTML()}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button class="btn-ghost" id="cg-sb" style="border:1px solid var(--border2);padding:8px 12px;">Try your own numbers</button>
+        <button class="btn-ghost" id="cg-pa" style="border:1px solid var(--border2);padding:8px 12px;">Play again</button>
+      </div>`;
+    stage.querySelector('#cg-sb').onclick = () => sandbox('l2');
+    stage.querySelector('#cg-pa').onclick = intro;
+  }
+
+  function sandbox(from) {
+    sbFrom = from || 'l1';
+    stage.innerHTML = topBar('Your own numbers', 'Sandbox') +
+      `<div id="cg-gw"></div>
+      <div class="cg-box">
+        <div>How common is it, before evidence: <b id="cg-a1"></b></div>
+        <input type="range" id="cg-p" min="1" max="90" value="10" style="width:100%;accent-color:var(--warm);">
+        <div>Test catches it when true: <b id="cg-a2"></b></div>
+        <input type="range" id="cg-h" min="0" max="100" value="80" style="width:100%;accent-color:var(--warm);">
+        <div>Test fires when NOT true: <b id="cg-a3"></b></div>
+        <input type="range" id="cg-f" min="0" max="50" value="10" style="width:100%;accent-color:var(--warm);">
+      </div>
+      <p id="cg-res" style="font-size:13px;color:var(--warm-2);margin:10px 0;"></p>
+      <button class="btn-ghost" id="cg-bk" style="border:1px solid var(--border2);padding:8px 12px;">Back</button>`;
+    const up = () => {
+      const p = +stage.querySelector('#cg-p').value / 100;
+      const h = +stage.querySelector('#cg-h').value / 100;
+      const f = +stage.querySelector('#cg-f').value / 100;
+      stage.querySelector('#cg-a1').textContent = Math.round(p * 100) + '%';
+      stage.querySelector('#cg-a2').textContent = Math.round(h * 100) + '%';
+      stage.querySelector('#cg-a3').textContent = Math.round(f * 100) + '%';
+      const B = Math.max(1, Math.round(p * 100)), H = Math.round(B * h), F = Math.round((100 - B) * f);
+      cells = mk(B, H, F, 5);
+      stage.querySelector('#cg-gw').innerHTML = gridHTML() + keyHTML();
+      const cs = stage.querySelectorAll('#cg-g .cg-cell');
+      cells.forEach((c, idx) => { if (c.bad) cs[idx].classList.add('bad'); if (c.fl) cs[idx].classList.add('fl'); if (!c.fl) cs[idx].classList.add('dim'); });
+      const d = p * h + (1 - p) * f;
+      stage.querySelector('#cg-res').textContent = d === 0 ? 'Nothing ever fires.' : 'Test fires. Chance it is real: ' + fmt(p * h / d * 100) + '%';
+    };
+    ['#cg-p', '#cg-h', '#cg-f'].forEach(sel => stage.querySelector(sel).oninput = up);
+    up();
+    // Fixed bug: return to Level 2 results if entered from Level 2
+    stage.querySelector('#cg-bk').onclick = () => (sbFrom === 'l2' ? l2end() : end());
+  }
+
+  intro();
+}
+
+// ── Template 2: Salt ("Don't Brute Force It") Engine ──────────
+function runSaltTemplate(game, stage) {
+  const L = game.labels || SALT_GAME_DEFAULT.labels;
+  const T = game.hints || SALT_GAME_DEFAULT.hints;
+  const HOT = game.hotMoves || ['BP', 'DT', 'IS'];
+  const S = game.situations || [];
+  const extraCost = Number(game.extraCost || 2); // Approved: 2 points per extra move
+  let i = 0, pick = [], score = 0;
+
+  const seg = n => {
+    let s = '';
+    for (let k = 1; k <= 5; k++) s += '<i' + (k <= n ? ' class="on"' : '') + '></i>';
+    return '<span class="salt-seg">' + s + '</span>';
+  };
+  const topBar = (left, right) => `<div class="fg-stage-top"><span>${left}</span><span>${right}</span><button onclick="closeForgeGame()" style="background:none;border:none;color:var(--ink-4);font-size:16px;cursor:pointer;padding:0;line-height:1;">×</button></div>`;
+
+  function intro() {
+    i = 0; score = 0; pick = [];
+    stage.innerHTML = topBar(System.esc(game.title), `${S.length} situations`) +
+      `<p style="font-size:12px;color:var(--ink-2);line-height:1.6;">${System.esc(game.subtitle || 'A small game about changing a situation instead of pushing on it.')}</p>
+      <div class="cg-box">
+        • Each round shows a situation and four meters.<br>
+        • Choose up to three moves, in order.<br>
+        • The smallest move that works scores best. Every extra move costs ${extraCost}.<br>
+        • When it’s hot, look-first moves burn you. Defuse comes first.<br>
+        • Order matters. So does what the situation actually needs.
+      </div>
+      <button class="btn" id="salt-st" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">Start</button>`;
+    stage.querySelector('#salt-st').onclick = round;
+  }
+
+  function round() {
+    pick = [];
+    const s = S[i];
+    stage.innerHTML = topBar(`Situation ${i+1} of ${S.length}`, `Score ${score}`) +
+      `<p style="font-size:14px;color:var(--ink);line-height:1.5;margin-bottom:10px;">${System.esc(s.t)}</p>
+      <div class="salt-meters">
+        <div class="salt-m h"><b>Heat</b>${seg(s.h)}</div>
+        <div class="salt-m"><b>Time</b>${seg(s.ti)}</div>
+        <div class="salt-m"><b>Control</b>${seg(s.c)}</div>
+        <div class="salt-m"><b>Size</b>${seg(s.z)}</div>
+      </div>
+      <div class="salt-slots" id="salt-sl"></div>
+      <div class="salt-moves" id="salt-mv"></div>
+      <p id="salt-hn" style="font-size:11px;color:var(--ink-3);min-height:18px;margin:6px 0 10px;">Tap a move to add it. Tap a slot to remove.</p>
+      <button class="btn" id="salt-run" disabled style="border-color:var(--forge);color:var(--forge);">Play these moves</button>`;
+    draw();
+    stage.querySelector('#salt-run').onclick = resolve;
+  }
+
+  function draw() {
+    let sl = '';
+    for (let k = 0; k < 3; k++) {
+      sl += `<button class="salt-slot${pick[k] ? ' f' : ''}" data-k="${k}">${pick[k] ? (k + 1) + '. ' + System.esc(L[pick[k]]) : (k + 1) + '. empty'}</button>`;
+    }
+    stage.querySelector('#salt-sl').innerHTML = sl;
+    let m = '';
+    Object.keys(L).forEach(key => {
+      m += `<button class="salt-mv${pick.indexOf(key) > -1 ? ' used' : ''}" data-m="${key}">${System.esc(L[key])}</button>`;
+    });
+    stage.querySelector('#salt-mv').innerHTML = m;
+    stage.querySelector('#salt-run').disabled = !pick.length;
+    stage.querySelectorAll('.salt-slot.f').forEach(b => {
+      b.onclick = () => { pick.splice(+b.dataset.k, 1); draw(); };
+    });
+    stage.querySelectorAll('.salt-mv').forEach(b => {
+      const k = b.dataset.m;
+      b.onmouseover = b.onfocus = () => { stage.querySelector('#salt-hn').textContent = L[k] + ': ' + (T[k] || ''); };
+      b.onclick = () => {
+        stage.querySelector('#salt-hn').textContent = L[k] + ': ' + (T[k] || '');
+        if (pick.length < 3 && pick.indexOf(k) < 0) { pick.push(k); draw(); }
+      };
+    });
+  }
+
+  function resolve() {
+    const s = S[i];
+    let rows = '', tot = 0, n = pick.length;
+    const reasons = [];
+    pick.forEach((k, x) => {
+      let g = (s.g && s.g[k]) || [0, 'Does little here.'];
+      let v = g[0];
+      if (s.hot && x === 0 && HOT.indexOf(k) > -1) {
+        v = -2;
+        g = [-2, 'Burned. It’s too hot to look at. Cool it first.'];
+      }
+      tot += v;
+      reasons.push(`${L[k]} (${v > 0 ? '+' : ''}${v}): ${g[1]}`);
+      rows += `<div class="salt-row"><span class="salt-v ${v > 0 ? 'p' : v < 0 ? 'n' : ''}">${v > 0 ? '+' : ''}${v}</span><b>${System.esc(L[k])}</b><br>${System.esc(g[1])}</div>`;
+    });
+    if (n > 1) {
+      const pen = (n - 1) * extraCost;
+      tot -= pen;
+      rows += `<div class="salt-row"><span class="salt-v n">-${pen}</span><b>Extra moves</b><br>Each one past the first is more force (-${extraCost} each).</div>`;
+    }
+    if (n === 1 && tot >= 2) {
+      tot += 1;
+      rows += `<div class="salt-row"><span class="salt-v p">+1</span><b>Smallest move</b><br>One move did it.</div>`;
+    }
+    score += tot;
+    const best = Object.keys(s.g || {}).sort((a, b) => s.g[b][0] - s.g[a][0])[0];
+    const ttl = tot >= 3 ? 'Salt’s right.' : tot > 0 ? 'Edible. Re-season.' : 'Too much, or burned.';
+    const col = tot >= 3 ? '#5cc29a' : tot <= 0 ? 'var(--red)' : 'var(--warm-2)';
+    const takeaway = `${ttl} (${tot > 0 ? '+' : ''}${tot}). Strongest single move: ${L[best] || best}. ${reasons.join(' | ')}`;
+    forgeRecordRound({
+      gameId: game.id, gameTitle: game.title, roundName: `Situation ${i+1}`,
+      situation: s.t,
+      choices: pick.map((k, idx) => `${idx+1}. ${L[k]}`).join(', '),
+      takeaway
+    });
+    stage.innerHTML = topBar(`Situation ${i+1} of ${S.length}`, `Score ${score}`) +
+      `<div style="font-size:18px;color:${col};margin-bottom:8px;">${ttl} (${tot > 0 ? '+' : ''}${tot})</div>
+      ${rows}
+      <p style="font-size:11px;color:var(--ink-3);margin-top:10px;">Strongest single move here: ${System.esc(L[best] || best)}.</p>
+      ${forgeHandoffButtonsHTML()}
+      <button class="btn" id="salt-nx" style="border-color:var(--forge);color:var(--forge);margin-top:10px;">${i < S.length - 1 ? 'Next situation' : 'See result'}</button>`;
+    stage.querySelector('#salt-nx').onclick = () => { i++; i < S.length ? round() : end(); };
+  }
+
+  function end() {
+    const mx = S.length * 3;
+    const t = score >= mx * .7 ? 'You read, shift, and leave it unforced.' : score >= mx * .35 ? 'Mostly seasoned right. A few over-reaches.' : 'A lot of force. Try fewer moves and cool things first.';
+    // Fixed bug: single class attribute on final card
+    stage.innerHTML = topBar(System.esc(game.title), 'Final Result') +
+      `<div class="cg-box" style="text-align:center;">
+        <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-3);">Final score</div>
+        <div class="cg-big">${score}</div>
+        <p style="font-size:12px;color:var(--ink-2);">${t}</p>
+        ${forgeHandoffButtonsHTML()}
+      </div>
+      <button class="btn" id="salt-ag" style="border-color:var(--forge);color:var(--forge);margin-top:8px;">Play again</button>`;
+    stage.querySelector('#salt-ag').onclick = intro;
+  }
+
+  intro();
+}
+
+// ── Game Creator (inside Forge — template content only) ──────
+let _fgcState = { step: 'idle', dump: '', questions: [], answers: [], summary: null };
+
+function fgcToggle() {
+  const el = document.getElementById('forge-game-creator');
+  if (!el) return;
+  const open = el.style.display === 'none';
+  el.style.display = open ? 'block' : 'none';
+  if (open) {
+    closeForgeGame();
+    _fgcState = { step: 'dump', dump: '', questions: [], answers: [], summary: null };
+    fgcRender();
+  }
+}
+
+function fgcRender() {
+  const el = document.getElementById('forge-game-creator');
+  if (!el) return;
+  if (_fgcState.step === 'dump') {
+    el.innerHTML = `
+      <div class="fg-stage-top"><span>Game creator · template-based</span><button onclick="fgcToggle()" style="background:none;border:none;color:var(--ink-4);font-size:16px;cursor:pointer;">×</button></div>
+      <p style="font-size:11px;color:var(--ink-3);line-height:1.6;margin-bottom:10px;">Dump a theory, rules in fragments, or characters. AI asks at most 2 questions, shows a 1-card summary, and fills a ready template.</p>
+      <textarea id="fgc-dump" rows="4" class="field" placeholder="e.g. A game about spotting sunk cost vs real odds, or navigating a tense client call without brute force..." style="width:100%;font-size:12px;margin-bottom:10px;">${System.esc(_fgcState.dump)}</textarea>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" onclick="fgcAnalyze()" style="border-color:var(--forge);color:var(--forge);">Analyze fragments</button>
+        <span id="fgc-status" style="font-size:10px;color:var(--ink-3);"></span>
+      </div>`;
+  } else if (_fgcState.step === 'questions') {
+    el.innerHTML = `
+      <div class="fg-stage-top"><span>Quick check (${_fgcState.questions.length} max)</span><button onclick="fgcToggle()" style="background:none;border:none;color:var(--ink-4);font-size:16px;cursor:pointer;">×</button></div>
+      ${_fgcState.questions.map((q, idx) => `
+        <div style="margin-bottom:10px;">
+          <div style="font-size:11px;color:var(--ink-2);margin-bottom:4px;">${idx + 1}. ${System.esc(q)}</div>
+          <input id="fgc-ans-${idx}" class="field" type="text" style="width:100%;font-size:12px;" placeholder="Short answer...">
+        </div>`).join('')}
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" onclick="fgcSummarize()" style="border-color:var(--forge);color:var(--forge);">Show summary card</button>
+        <span id="fgc-status" style="font-size:10px;color:var(--ink-3);"></span>
+      </div>`;
+  } else if (_fgcState.step === 'summary' && _fgcState.summary) {
+    const s = _fgcState.summary;
+    el.innerHTML = `
+      <div class="fg-stage-top"><span>One-card summary (edit any line or tap OK)</span><button onclick="fgcToggle()" style="background:none;border:none;color:var(--ink-4);font-size:16px;cursor:pointer;">×</button></div>
+      <div style="display:grid;gap:8px;margin-bottom:12px;">
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Title</span><input id="fgc-sum-title" class="field" style="width:100%;font-size:12px;" value="${System.esc(s.title || '')}"></div>
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Goal</span><input id="fgc-sum-goal" class="field" style="width:100%;font-size:12px;" value="${System.esc(s.goal || '')}"></div>
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Characters</span><input id="fgc-sum-chars" class="field" style="width:100%;font-size:12px;" value="${System.esc(s.characters || '')}"></div>
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Moves</span><input id="fgc-sum-moves" class="field" style="width:100%;font-size:12px;" value="${System.esc(s.moves || '')}"></div>
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Win</span><input id="fgc-sum-win" class="field" style="width:100%;font-size:12px;" value="${System.esc(s.win || '')}"></div>
+        <div><span style="font-size:9px;color:var(--ink-4);text-transform:uppercase;letter-spacing:0.12em;">Template</span>
+          <select id="fgc-sum-tpl" class="field" style="width:100%;font-size:12px;">
+            <option value="salt"${s.template !== 'crowd' ? ' selected' : ''}>Salt (situations + meters + up to 3 moves)</option>
+            <option value="crowd"${s.template === 'crowd' ? ' selected' : ''}>Crowd (100-case base rate + evidence)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" onclick="fgcBuildGame()" style="border-color:var(--forge);color:var(--forge);">OK — build game</button>
+        <button class="btn-ghost" onclick="_fgcState.step='dump';fgcRender();" style="border:1px solid var(--border2);padding:7px 10px;">Back</button>
+        <span id="fgc-status" style="font-size:10px;color:var(--ink-3);"></span>
+      </div>`;
+  }
+}
+
+async function fgcAnalyze() {
+  const dump = document.getElementById('fgc-dump')?.value.trim();
+  if (!dump) return;
+  _fgcState.dump = dump;
+  const st = document.getElementById('fgc-status');
+  if (st) st.textContent = 'reading fragments…';
+  const sys = `You help Sidharth turn a fragment of a theory or rule into a mini-game inside Forge.
+Templates available: "salt" (situations with heat/time/control/size meters and picking up to 3 moves in order) or "crowd" (100-case grid + evidence probability).
+Respond ONLY in JSON:
+If you need clarification, ask AT MOST 2 short questions: {"questions":["q1","q2"],"summary":null}
+If it is already clear, skip questions and return the 1-card summary: {"questions":[],"summary":{"title":"...","goal":"...","characters":"...","moves":"...","win":"...","template":"salt"|"crowd"}}`;
+  const r = await AI.ask({ chamber: 'forge', system: sys, user: dump, maxTokens: 500 });
+  if (r.error) { if (st) st.textContent = r.error; return; }
+  try {
+    const parsed = JSON.parse(r.text.replace(/```json|```/g, '').trim());
+    if (Array.isArray(parsed.questions) && parsed.questions.length) {
+      _fgcState.questions = parsed.questions.slice(0, 2);
+      _fgcState.step = 'questions';
+      fgcRender();
+      return;
+    }
+    if (parsed.summary) {
+      _fgcState.summary = parsed.summary;
+      _fgcState.step = 'summary';
+      fgcRender();
+      return;
+    }
+  } catch (e) {}
+  _fgcState.summary = { title: 'Custom Game', goal: dump.slice(0, 90), characters: 'You + Situation', moves: 'Up to 3 moves', win: 'Smallest effective move', template: 'salt' };
+  _fgcState.step = 'summary';
+  fgcRender();
+}
+
+async function fgcSummarize() {
+  const answers = _fgcState.questions.map((q, idx) => `Q: ${q}\nA: ${document.getElementById('fgc-ans-' + idx)?.value.trim() || ''}`).join('\n');
+  _fgcState.answers = answers;
+  const st = document.getElementById('fgc-status');
+  if (st) st.textContent = 'building summary…';
+  const sys = `Summarize this mini-game idea into ONE JSON card for Sidharth to approve.
+Respond ONLY in JSON: {"title":"...","goal":"...","characters":"...","moves":"...","win":"...","template":"salt"|"crowd"}`;
+  const r = await AI.ask({ chamber: 'forge', system: sys, user: `Fragments:\n${_fgcState.dump}\n\nAnswers:\n${answers}`, maxTokens: 400 });
+  if (r.error) { if (st) st.textContent = r.error; return; }
+  try {
+    _fgcState.summary = JSON.parse(r.text.replace(/```json|```/g, '').trim());
+  } catch (e) {
+    _fgcState.summary = { title: 'Custom Game', goal: _fgcState.dump.slice(0, 90), characters: 'You', moves: 'Up to 3 moves', win: 'Smallest move', template: 'salt' };
+  }
+  _fgcState.step = 'summary';
+  fgcRender();
+}
+
+// Enforce Salt scoring rule: stacking 2 or 3 moves (-2 per extra move) must never beat the single best move
+function fgcSanitizeSaltGame(g) {
+  const extraCost = 2;
+  (g.situations || []).forEach(s => {
+    if (!s.g) return;
+    const vals = Object.entries(s.g).sort((a, b) => b[1][0] - a[1][0]);
+    if (!vals.length) return;
+    const bestScore = vals[0][1][0] + (vals[0][1][0] >= 2 ? 1 : 0);
+    // Cap secondary moves if 2 or 3 combined minus extraCost could exceed bestScore
+    const pos = vals.filter(([, arr]) => arr[0] > 0);
+    if (pos.length >= 2) {
+      let twoSum = pos[0][1][0] + pos[1][1][0] - extraCost;
+      if (twoSum >= bestScore) pos[1][1][0] = Math.max(1, bestScore - pos[0][1][0] + extraCost - 1);
+    }
+    if (pos.length >= 3) {
+      let threeSum = pos[0][1][0] + pos[1][1][0] + pos[2][1][0] - 2 * extraCost;
+      if (threeSum >= bestScore) pos[2][1][0] = Math.max(0, bestScore - pos[0][1][0] - pos[1][1][0] + 2 * extraCost - 1);
+    }
+  });
+  return g;
+}
+
+async function fgcBuildGame() {
+  const title = document.getElementById('fgc-sum-title')?.value.trim() || 'Custom Game';
+  const goal  = document.getElementById('fgc-sum-goal')?.value.trim() || '';
+  const chars = document.getElementById('fgc-sum-chars')?.value.trim() || '';
+  const moves = document.getElementById('fgc-sum-moves')?.value.trim() || '';
+  const win   = document.getElementById('fgc-sum-win')?.value.trim() || '';
+  const tpl   = document.getElementById('fgc-sum-tpl')?.value || 'salt';
+  const st = document.getElementById('fgc-status');
+  if (st) st.textContent = 'filling template…';
+
+  let sys = '';
+  if (tpl === 'crowd') {
+    sys = `Fill content ONLY (no code) for the "crowd" Bayes template.
+Return ONLY valid JSON:
+{
+  "subtitle": "1 line summary",
+  "rounds": [
+    {"name":"...", "things":"...", "bad":"...", "ev":"...", "q":"...", "B":10, "H":8, "F":9, "mode":"flag", "move":"1-line takeaway"}
+  ]
+}
+Include 4 rounds. Keep B between 2 and 60, H <= B, F <= (100 - B).`;
+  } else {
+    sys = `Fill content ONLY (no code) for the "salt" template using the 11 standard move keys: BP, DT, IS, IN, DI, IV, DC, DL, DF, DS, CH.
+Return ONLY valid JSON:
+{
+  "subtitle": "1 line summary",
+  "situations": [
+    {"t":"situation text", "h":2, "ti":3, "c":4, "z":2, "hot":0, "g":{"IV":[3,"reason"], "BP":[1,"reason"], "CH":[-2,"reason"]}}
+  ]
+}
+Include 5 situations. Meters h,ti,c,z are 0..5. Set hot:1 if h>=4. Include 4-5 moves per situation in g.`;
+  }
+
+  const r = await AI.ask({
+    chamber: 'forge',
+    system: sys,
+    user: `Title: ${title}\nGoal: ${goal}\nCharacters: ${chars}\nMoves: ${moves}\nWin: ${win}\nOriginal dump: ${_fgcState.dump}\n${_fgcState.answers || ''}`,
+    maxTokens: 1200
+  });
+  if (r.error) { if (st) st.textContent = r.error; return; }
+  try {
+    const content = JSON.parse(r.text.replace(/```json|```/g, '').trim());
+    let newGame = {
+      id: 'cg_' + Date.now().toString(36),
+      template: tpl,
+      title,
+      subtitle: content.subtitle || goal,
+      extraCost: 2
+    };
+    if (tpl === 'crowd') {
+      newGame.rounds = Array.isArray(content.rounds) && content.rounds.length ? content.rounds : CROWD_GAME_DEFAULT.rounds.slice(0, 3);
+      newGame.level2 = [];
+    } else {
+      newGame.labels = SALT_GAME_DEFAULT.labels;
+      newGame.hints = SALT_GAME_DEFAULT.hints;
+      newGame.hotMoves = SALT_GAME_DEFAULT.hotMoves;
+      newGame.situations = Array.isArray(content.situations) && content.situations.length ? content.situations : SALT_GAME_DEFAULT.situations.slice(0, 4);
+      newGame = fgcSanitizeSaltGame(newGame);
+    }
+    customGames.unshift(newGame);
+    saveCustomGames();
+    document.getElementById('forge-game-creator').style.display = 'none';
+    openForgeGame(newGame.id);
+  } catch (e) {
+    if (st) st.textContent = 'Could not parse game content — try simplifying.';
+  }
 }
 
 // ── Chamber drawer ──
@@ -11068,6 +11811,8 @@ DR_KEYS.push('dr_ars_log');
 DR_KEYS.push('dr_ars_chain');
 DR_KEYS.push('dr_ai_history');
 DR_KEYS.push('dr_rig_chat');
+DR_KEYS.push('dr_custom_games');
+DR_KEYS.push('dr_game_history');
 
 // ── KV SYNC SYSTEM ──────────────────────────────────────────────
 // Syncs content data (DR_KEYS) to Cloudflare KV via the worker.
@@ -12254,6 +12999,18 @@ function arsAllRoomsItems() {
       items.push({
         key: 'lens:' + idx, chamber: 'lens', title: l.lens || 'Lens read',
         text: body, date: l.date || '', origin: l.reply ? 'ai' : 'me', badge: 'lens'
+      });
+    });
+  } catch (e) {}
+  // 9. Forge game rounds (dr_game_history)
+  try {
+    JSON.parse(localStorage.getItem('dr_game_history') || '[]').forEach((g, idx) => {
+      if (!g) return;
+      const body = [g.situation ? 'Situation: ' + g.situation : '', g.choices ? 'Choices: ' + g.choices : '', g.takeaway ? 'Takeaway: ' + g.takeaway : ''].filter(Boolean).join('\n');
+      if (!body) return;
+      items.push({
+        key: 'game:' + idx, chamber: 'forge', title: (g.gameTitle || 'Game') + ' · ' + (g.roundName || ''),
+        text: body, date: g.date || '', origin: 'me', badge: 'forge game'
       });
     });
   } catch (e) {}

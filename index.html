@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="THE SYSTEM">
   <meta name="theme-color" content="#080810">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="1.4.4">
+<meta name="app-version" content="1.4.5">
 <title>the system</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -2058,9 +2058,12 @@ body.has-carry-bar .chamber {
         <div class="zk-bar">
           <div class="zk-tabs">
             <button class="zk-tab on" id="zk-tab-boxes" onclick="zettelSetMode('boxes')">Boxes</button>
+            <button class="zk-tab" id="zk-tab-caveman" onclick="zettelSetMode('caveman')">Caveman</button>
             <button class="zk-tab" id="zk-tab-map" onclick="zettelSetMode('map')">Node Map</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            <button class="zk-act" id="zk-undo-btn" onclick="zettelUndo()" title="Undo Zettelkasten change" disabled style="opacity:0.4;">↶ Undo</button>
+            <button class="zk-act" id="zk-redo-btn" onclick="zettelRedo()" title="Redo Zettelkasten change" disabled style="opacity:0.4;">↷ Redo</button>
             <button class="zk-act" onclick="zettelAddBox()">+ New Box</button>
             <button class="zk-act" onclick="zettelAddCard()">+ New Card</button>
             <button class="zk-act gold" onclick="zettelBreakdownFromSituation()">Break down text</button>
@@ -11974,11 +11977,14 @@ DR_KEYS.push('dr_zettel_map');
 // ── MAP ZETTELKASTEN BOXES & NODE MAP ─────────────────────────────────
 const ZK_KEY = 'dr_zettel_map';
 const ZK_COLORS = ['#c8902a', '#4fa3d1', '#c75c5c', '#6ab87b', '#a87fd4', '#d48a4f'];
-let _zkMode = 'boxes';
+let _zkMode = 'boxes'; // 'boxes' | 'caveman' | 'map'
 let _zkLinkFrom = null;
 let _zkMapLinkMode = false;
 let _zkDrag = null;
 let _zkCanvasBound = false;
+let _zkUndoStack = [];
+let _zkRedoStack = [];
+let _zkEditTimer = null;
 
 function zettelLoad() {
   try {
@@ -12001,6 +12007,52 @@ let zettelMap = zettelLoad();
 function zettelSave() {
   try { localStorage.setItem(ZK_KEY, JSON.stringify(zettelMap)); } catch (e) {}
 }
+function zettelUpdateUndoBtns() {
+  const u = document.getElementById('zk-undo-btn');
+  const r = document.getElementById('zk-redo-btn');
+  if (u) { u.disabled = !_zkUndoStack.length; u.style.opacity = _zkUndoStack.length ? '1' : '0.4'; }
+  if (r) { r.disabled = !_zkRedoStack.length; r.style.opacity = _zkRedoStack.length ? '1' : '0.4'; }
+}
+function zettelPushUndo() {
+  _zkUndoStack.push(JSON.stringify(zettelMap));
+  if (_zkUndoStack.length > 30) _zkUndoStack.shift();
+  _zkRedoStack = [];
+  zettelUpdateUndoBtns();
+}
+function zettelUndo() {
+  if (!_zkUndoStack.length) return;
+  _zkRedoStack.push(JSON.stringify(zettelMap));
+  zettelMap = JSON.parse(_zkUndoStack.pop());
+  zettelSave();
+  zettelUpdateUndoBtns();
+  zettelRender();
+  zettelStatus('Undid last change ↶');
+  setTimeout(() => zettelStatus(''), 1600);
+}
+function zettelRedo() {
+  if (!_zkRedoStack.length) return;
+  _zkUndoStack.push(JSON.stringify(zettelMap));
+  zettelMap = JSON.parse(_zkRedoStack.pop());
+  zettelSave();
+  zettelUpdateUndoBtns();
+  zettelRender();
+  zettelStatus('Redid change ↷');
+  setTimeout(() => zettelStatus(''), 1600);
+}
+function zettelToCaveman(text) {
+  let s = String(text || '').trim();
+  if (!s) return '';
+  if (typeof arsCave === 'function' && s.length >= 60) s = arsCave(s);
+  s = s
+    .replace(/\b(?:in order to)\b/gi, 'to')
+    .replace(/\b(?:because of|due to the fact that)\b/gi, 'bc')
+    .replace(/\b(?:leads? to|results? in|which means)\b/gi, '→')
+    .replace(/\b(?:a|an|the|is|are|am|was|were|be|been|being|very|really|quite|actually|basically|essentially|simply|literally|honestly|just|that)\b/gi, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([,.;:!?])/g, '$1')
+    .trim();
+  return s || String(text || '').trim();
+}
 function zettelStatus(msg) {
   const el = document.getElementById('zk-status');
   if (!el) return;
@@ -12009,14 +12061,16 @@ function zettelStatus(msg) {
   el.style.display = 'block';
 }
 function zettelSetMode(mode) {
-  _zkMode = mode === 'map' ? 'map' : 'boxes';
+  _zkMode = (mode === 'map' || mode === 'caveman') ? mode : 'boxes';
   const bView = document.getElementById('zk-boxes-view');
   const mView = document.getElementById('zk-map-view');
   const tB = document.getElementById('zk-tab-boxes');
+  const tC = document.getElementById('zk-tab-caveman');
   const tM = document.getElementById('zk-tab-map');
-  if (bView) bView.style.display = _zkMode === 'boxes' ? 'grid' : 'none';
+  if (bView) bView.style.display = (_zkMode === 'boxes' || _zkMode === 'caveman') ? 'grid' : 'none';
   if (mView) mView.style.display = _zkMode === 'map' ? 'block' : 'none';
   if (tB) tB.classList.toggle('on', _zkMode === 'boxes');
+  if (tC) tC.classList.toggle('on', _zkMode === 'caveman');
   if (tM) tM.classList.toggle('on', _zkMode === 'map');
   if (_zkMode === 'map') {
     setTimeout(() => { zettelInitCanvas(); zettelDrawNodeMap(); }, 40);
@@ -12029,6 +12083,7 @@ function zettelAddBox(topicName) {
   if (!name) return null;
   const existing = zettelMap.boxes.find(b => b.title.toLowerCase() === name.toLowerCase());
   if (existing) return existing;
+  zettelPushUndo();
   const box = {
     id: 'box_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     title: name,
@@ -12042,28 +12097,35 @@ function zettelAddBox(topicName) {
 function zettelRenameBox(boxId, newTitle) {
   const b = zettelMap.boxes.find(x => x.id === boxId);
   if (!b) return;
+  if (!_zkEditTimer) zettelPushUndo();
+  clearTimeout(_zkEditTimer);
+  _zkEditTimer = setTimeout(() => { _zkEditTimer = null; }, 900);
   b.title = (newTitle || '').trim() || 'Box';
   zettelSave();
 }
 function zettelDeleteBox(boxId) {
   if (boxId === 'box_inbox') return;
+  zettelPushUndo();
   zettelMap.cards.forEach(c => { if (c.boxId === boxId) c.boxId = 'box_inbox'; });
   zettelMap.boxes = zettelMap.boxes.filter(b => b.id !== boxId);
   zettelSave();
   zettelRender();
 }
-function zettelAddCard(boxId, title, body) {
+function zettelAddCard(boxId, title, body, skipUndo) {
   const bId = (boxId && zettelMap.boxes.some(b => b.id === boxId)) ? boxId : 'box_inbox';
+  if (!skipUndo) zettelPushUndo();
   const idx = zettelMap.cards.length;
+  const fullBody = body != null ? String(body) : '';
   const card = {
     id: 'zc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     boxId: bId,
     title: title != null ? String(title) : 'New card',
-    body: body != null ? String(body) : '',
+    body: fullBody,
+    cave: zettelToCaveman(fullBody),
     date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
     ts: Date.now(),
-    x: 60 + (idx % 4) * 145,
-    y: 45 + Math.floor(idx / 4) * 90
+    x: 90 + (idx % 3) * 165,
+    y: 65 + Math.floor(idx / 3) * 110
   };
   zettelMap.cards.unshift(card);
   zettelSave();
@@ -12073,17 +12135,27 @@ function zettelAddCard(boxId, title, body) {
 function zettelUpdateCard(cardId, field, val) {
   const c = zettelMap.cards.find(x => x.id === cardId);
   if (!c) return;
-  c[field] = val;
+  if (!_zkEditTimer) zettelPushUndo();
+  clearTimeout(_zkEditTimer);
+  _zkEditTimer = setTimeout(() => { _zkEditTimer = null; }, 900);
+  if (field === 'body' && _zkMode === 'caveman') {
+    c.cave = val;
+  } else {
+    c[field] = val;
+    if (field === 'body') c.cave = zettelToCaveman(val);
+  }
   zettelSave();
 }
 function zettelMoveCard(cardId, boxId) {
   const c = zettelMap.cards.find(x => x.id === cardId);
   if (!c) return;
+  zettelPushUndo();
   c.boxId = boxId;
   zettelSave();
   zettelRender();
 }
 function zettelDeleteCard(cardId) {
+  zettelPushUndo();
   zettelMap.cards = zettelMap.cards.filter(c => c.id !== cardId);
   zettelMap.links = zettelMap.links.filter(l => l.from !== cardId && l.to !== cardId);
   if (_zkLinkFrom === cardId) _zkLinkFrom = null;
@@ -12092,6 +12164,7 @@ function zettelDeleteCard(cardId) {
 }
 function zettelToggleLinkPair(a, b) {
   if (!a || !b || a === b) return false;
+  zettelPushUndo();
   const idx = zettelMap.links.findIndex(l => (l.from === a && l.to === b) || (l.from === b && l.to === a));
   if (idx >= 0) {
     zettelMap.links.splice(idx, 1);
@@ -12189,20 +12262,19 @@ function zettelSendToWiring() {
   go('wiring');
 }
 
-// Offline sentence fragmentation + optional AI refinement
+// Every sentence becomes its own editable Zettelkasten card (zero truncation)
 function zettelFragmentText(text) {
   const clean = String(text || '').replace(/\r/g, '').trim();
   if (!clean) return [];
   const rawParts = clean
     .split(/\n+|(?<=[.!?])\s+|;\s+/)
     .map(s => s.trim())
-    .filter(s => s.length > 3);
+    .filter(s => s.length > 0);
   const parts = rawParts.length ? rawParts : [clean];
-  return parts.slice(0, 10).map((seg, i) => {
-    const cave = typeof arsCave === 'function' ? arsCave(seg) : seg;
-    const words = cave.replace(/[^\w\s'-]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return parts.map((seg, i) => {
+    const words = seg.replace(/[^\w\s'-]/g, ' ').trim().split(/\s+/).filter(Boolean);
     const heading = words.slice(0, 4).join(' ') || `Note ${i + 1}`;
-    return { title: heading, body: cave };
+    return { title: heading, body: seg };
   });
 }
 function zettelBreakdownFromSituation() {
@@ -12211,54 +12283,27 @@ function zettelBreakdownFromSituation() {
   if (!txt) { zettelStatus('Paste or type text in Situation below (or send from Load) first.'); return; }
   zettelBreakdown(txt, { source: 'map' });
 }
-async function zettelBreakdown(text, opts) {
+function zettelBreakdown(text, opts) {
   const src = String(text || '').trim();
   if (!src) return;
   const frags = zettelFragmentText(src);
   if (!frags.length) return;
-  const createdIds = [];
-  frags.forEach(f => {
-    const c = zettelAddCard('box_inbox', f.title, f.body);
-    if (c) createdIds.push(c.id);
-  });
-  zettelStatus(`Split into ${createdIds.length} editable Zettelkasten card${createdIds.length === 1 ? '' : 's'} (sentence mode).`);
-
-  const workerUrl = (typeof getWorkerUrlForChamber === 'function' && getWorkerUrlForChamber('map')) || (typeof getWorkerUrl === 'function' && getWorkerUrl());
-  if (!workerUrl || typeof AI === 'undefined') {
-    setTimeout(() => zettelStatus(''), 2800);
-    return;
+  zettelPushUndo();
+  // Insert in reverse order so sentence 1 appears first at the top of Inbox
+  for (let i = frags.length - 1; i >= 0; i--) {
+    zettelAddCard('box_inbox', frags[i].title, frags[i].body, true);
   }
-  zettelStatus('Refining cards with AI…');
-  const sys = `Turn the user's raw text into 2 to 6 crisp Zettelkasten cards in caveman/telegraph style.
-Return ONLY valid JSON: [{"box":"short topic","title":"2-4 word heading","body":"short punchy fact under 18 words"}]`;
-  const r = await AI.ask({ chamber: 'map', system: sys, user: src.slice(0, 2500), maxTokens: 700, skipCross: true });
-  if (!r || r.error || !r.text) { zettelStatus('Kept offline sentence cards.'); setTimeout(() => zettelStatus(''), 2200); return; }
-  try {
-    const parsed = JSON.parse(r.text.replace(/```json|```/g, '').trim());
-    if (Array.isArray(parsed) && parsed.length) {
-      zettelMap.cards = zettelMap.cards.filter(c => !createdIds.includes(c.id));
-      parsed.slice(0, 8).forEach(item => {
-        let bId = 'box_inbox';
-        if (item.box && String(item.box).trim()) {
-          const bx = zettelAddBox(String(item.box).trim());
-          if (bx) bId = bx.id;
-        }
-        zettelAddCard(bId, String(item.title || 'Card').slice(0, 48), String(item.body || '').slice(0, 220));
-      });
-      zettelSave();
-      zettelRender();
-      zettelStatus('Cards organized into topic boxes ✓');
-      setTimeout(() => zettelStatus(''), 2400);
-    }
-  } catch (e) {
-    zettelStatus('Kept offline sentence cards.');
-    setTimeout(() => zettelStatus(''), 2200);
-  }
+  zettelSave();
+  zettelRender();
+  zettelStatus(`Loaded all ${frags.length} sentence${frags.length === 1 ? '' : 's'} as editable Zettelkasten cards ✓`);
+  setTimeout(() => zettelStatus(''), 2800);
 }
 
 function zettelRender() {
   const wrap = document.getElementById('zk-boxes-view');
   if (!wrap) return;
+  zettelUpdateUndoBtns();
+  const isCave = _zkMode === 'caveman';
   const esc = typeof System !== 'undefined' && System.esc ? System.esc : (s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
   const cardTitle = id => (zettelMap.cards.find(c => c.id === id) || {}).title || 'Card';
   const boxOpts = curBox => zettelMap.boxes.map(b => `<option value="${esc(b.id)}"${b.id === curBox ? ' selected' : ''}>${esc(b.title)}</option>`).join('');
@@ -12268,10 +12313,11 @@ function zettelRender() {
     const cardsHTML = cards.length ? cards.map(c => {
       const links = zettelMap.links.filter(l => l.from === c.id || l.to === c.id);
       const linkingOn = _zkLinkFrom === c.id;
+      const shownBody = isCave ? (c.cave || zettelToCaveman(c.body)) : c.body;
       return `
         <div class="zk-card${linkingOn ? ' linking' : ''}">
           <input class="zk-card-title" value="${esc(c.title)}" placeholder="Card heading…" oninput="zettelUpdateCard('${c.id}','title',this.value)">
-          <textarea class="zk-card-body" rows="2" placeholder="Info…" oninput="zettelUpdateCard('${c.id}','body',this.value)">${esc(c.body)}</textarea>
+          <textarea class="zk-card-body" rows="2" placeholder="${isCave ? 'Caveman summary…' : 'Info…'}" oninput="zettelUpdateCard('${c.id}','body',this.value)">${esc(shownBody)}</textarea>
           ${links.length ? `<div class="zk-links">${links.map(l => {
             const other = l.from === c.id ? l.to : l.from;
             return `<span class="zk-link-pill">↔ ${esc(cardTitle(other))} <span style="cursor:pointer;color:var(--ink-4);" onclick="zettelToggleLinkPair('${c.id}','${other}');zettelRender()">×</span></span>`;

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="THE SYSTEM">
   <meta name="theme-color" content="#080810">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="1.4.3">
+<meta name="app-version" content="1.4.4">
 <title>the system</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -1603,18 +1603,23 @@ body.has-carry-bar .chamber {
 .zk-box { border: 1px solid rgba(255,255,255,0.1); background: rgba(18,16,24,0.85); padding: 11px; display: flex; flex-direction: column; gap: 9px; }
 .zk-box-head { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.07); padding-bottom: 7px; }
 .zk-box-title { flex: 1; min-width: 0; background: transparent; border: none; color: #c8902a; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; outline: none; }
-.zk-card { border: 1px solid rgba(255,255,255,0.12); border-left: 2px solid var(--map); background: rgba(10,9,14,0.9); padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; }
+.zk-card { border: 1px solid rgba(255,255,255,0.12); border-left: 2px solid var(--map); background: rgba(10,9,14,0.9); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; width: 100%; aspect-ratio: 1.618 / 1; flex-shrink: 0; box-sizing: border-box; overflow: hidden; }
 .zk-card.linking { border-color: #e83a20; box-shadow: 0 0 0 1px rgba(232,58,32,0.4); }
-.zk-card-title { width: 100%; background: transparent; border: none; color: var(--ink); font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 400; outline: none; padding: 0; }
-.zk-card-body { width: 100%; background: transparent; border: none; color: var(--ink-3); font-family: 'Instrument Serif', serif; font-size: 14px; line-height: 1.4; resize: vertical; outline: none; padding: 0; min-height: 36px; }
-.zk-card-foot { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 3px; }
+.zk-card-title { width: 100%; background: transparent; border: none; color: var(--ink); font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 400; outline: none; padding: 0; flex-shrink: 0; }
+.zk-card-body { width: 100%; background: transparent; border: none; color: var(--ink-3); font-family: 'Instrument Serif', serif; font-size: 14px; line-height: 1.35; resize: none; outline: none; padding: 0; flex: 1; min-height: 28px; overflow-y: auto; }
+.zk-card-foot { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; flex-shrink: 0; }
 .zk-mini { background: transparent; border: 1px solid var(--border); color: var(--ink-4); font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.08em; padding: 2px 6px; cursor: pointer; }
 .zk-mini:hover { color: var(--ink); border-color: var(--ink-3); }
 .zk-mini.on { border-color: #e83a20; color: #e83a20; }
-.zk-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.zk-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; flex-shrink: 0; max-height: 24px; overflow-y: auto; }
 .zk-link-pill { font-size: 8px; font-family: 'DM Mono', monospace; color: var(--map); border: 1px solid rgba(200,144,42,0.35); padding: 1px 5px; display: inline-flex; align-items: center; gap: 4px; }
-.zk-canvas-wrap { position: relative; border: 1px solid var(--border); background: #09080d; height: 340px; width: 100%; overflow: hidden; }
+.zk-canvas-wrap { position: relative; border: 1px solid var(--border); background: #09080d; height: clamp(260px, 60vh, 540px); width: 100%; overflow: hidden; }
 #zettel-node-cv { width: 100%; height: 100%; display: block; touch-action: none; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .ch-wrap { padding-top: 56px !important; padding-bottom: 24px !important; }
+  .zk-canvas-wrap { height: calc(100vh - 140px); min-height: 220px; }
+  .zk-boxes { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
 </style>
 </head>
 <body>
@@ -9398,6 +9403,22 @@ function resizeNodalCanvas() {
   const h = rect.height || NC.offsetHeight || NC.parentElement?.offsetHeight || 400;
   if (w > 0) NC.width = w;
   if (h > 0) NC.height = h;
+  if (typeof NG !== 'undefined' && Array.isArray(NG.nodes) && NG.nodes.length) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    NG.nodes.forEach(n => {
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.y > maxY) maxY = n.y;
+    });
+    const pad = 44;
+    const spanW = Math.max(120, maxX - minX);
+    const spanH = Math.max(120, maxY - minY);
+    const fitZ = Math.min((NC.width - pad * 2) / spanW, (NC.height - pad * 2) / spanH, 1.15);
+    nZoom = Math.max(0.38, fitZ);
+    nPan.x = (NC.width - (minX + maxX) * nZoom) / 2;
+    nPan.y = (NC.height - (minY + maxY) * nZoom) / 2;
+  }
   drawNodal();
 }
 
@@ -12304,9 +12325,12 @@ function zettelInitCanvas() {
   if (!cv) return;
   const rect = cv.parentElement.getBoundingClientRect();
   cv.width = Math.max(300, Math.floor(rect.width));
-  cv.height = Math.max(260, Math.floor(rect.height));
+  cv.height = Math.max(220, Math.floor(rect.height));
   if (_zkCanvasBound) return;
   _zkCanvasBound = true;
+
+  const CARD_W = 144, CARD_H = 89; // Golden Ratio 1.618:1
+  const HW = CARD_W / 2, HH = CARD_H / 2;
 
   const getPos = e => {
     const r = cv.getBoundingClientRect();
@@ -12316,7 +12340,8 @@ function zettelInitCanvas() {
   const hitCard = (x, y) => {
     for (let i = zettelMap.cards.length - 1; i >= 0; i--) {
       const c = zettelMap.cards[i];
-      if (x >= (c.x || 60) - 58 && x <= (c.x || 60) + 58 && y >= (c.y || 50) - 24 && y <= (c.y || 50) + 24) return c;
+      const cx = c.x || (HW + 10), cy = c.y || (HH + 10);
+      if (x >= cx - HW && x <= cx + HW && y >= cy - HH && y <= cy + HH) return c;
     }
     return null;
   };
@@ -12333,14 +12358,14 @@ function zettelInitCanvas() {
       zettelDrawNodeMap();
       return;
     }
-    _zkDrag = { card: c, ox: p.x - (c.x || 60), oy: p.y - (c.y || 50) };
+    _zkDrag = { card: c, ox: p.x - (c.x || (HW + 10)), oy: p.y - (c.y || (HH + 10)) };
   };
   const onMove = e => {
     if (!_zkDrag) return;
     if (e.cancelable) e.preventDefault();
     const p = getPos(e);
-    _zkDrag.card.x = Math.max(60, Math.min(cv.width - 60, p.x - _zkDrag.ox));
-    _zkDrag.card.y = Math.max(28, Math.min(cv.height - 28, p.y - _zkDrag.oy));
+    _zkDrag.card.x = Math.max(HW + 4, Math.min(cv.width - HW - 4, p.x - _zkDrag.ox));
+    _zkDrag.card.y = Math.max(HH + 4, Math.min(cv.height - HH - 4, p.y - _zkDrag.oy));
     zettelDrawNodeMap();
   };
   const onUp = () => {
@@ -12360,13 +12385,16 @@ function zettelDrawNodeMap() {
   if (!ctx) return;
   ctx.clearRect(0, 0, cv.width, cv.height);
 
+  const CARD_W = 144, CARD_H = 89; // Golden Ratio 1.618:1
+  const HW = CARD_W / 2, HH = CARD_H / 2;
   const boxColor = id => ((zettelMap.boxes.find(b => b.id === id) || {}).color) || '#c8902a';
+
   // Draw curved cross-connection threads
   zettelMap.links.forEach((l, li) => {
     const a = zettelMap.cards.find(c => c.id === l.from);
     const b = zettelMap.cards.find(c => c.id === l.to);
     if (!a || !b) return;
-    const ax = a.x || 60, ay = a.y || 50, bx = b.x || 160, by = b.y || 90;
+    const ax = a.x || (HW + 10), ay = a.y || (HH + 10), bx = b.x || (HW + 170), by = b.y || (HH + 40);
     const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len;
     const distFactor = Math.max(0.3, Math.min(1.6, len / 300));
@@ -12379,22 +12407,33 @@ function zettelDrawNodeMap() {
     ctx.stroke();
   });
 
-  // Draw Zettelkasten card nodes
+  // Draw Golden Ratio Zettelkasten card nodes (144x89 = 1.618:1)
   zettelMap.cards.forEach(c => {
-    const x = c.x || 60, y = c.y || 50;
+    const x = c.x || (HW + 10), y = c.y || (HH + 10);
     const col = boxColor(c.boxId);
     const isSel = _zkLinkFrom === c.id;
     ctx.fillStyle = '#111018';
     ctx.strokeStyle = isSel ? '#e83a20' : col;
     ctx.lineWidth = isSel ? 2 : 1.2;
-    ctx.fillRect(x - 56, y - 22, 112, 44);
-    ctx.strokeRect(x - 56, y - 22, 112, 44);
+    ctx.fillRect(x - HW, y - HH, CARD_W, CARD_H);
+    ctx.strokeRect(x - HW, y - HH, CARD_W, CARD_H);
+    ctx.fillStyle = col;
+    ctx.fillRect(x - HW, y - HH, 3, CARD_H);
+
     ctx.fillStyle = '#ece6dc';
     ctx.font = '10px "DM Mono", monospace';
-    ctx.fillText(String(c.title || 'Card').slice(0, 16), x - 50, y - 4);
-    ctx.fillStyle = 'rgba(236,230,220,0.55)';
-    ctx.font = '9px "DM Mono", monospace';
-    ctx.fillText(String(c.body || '').slice(0, 18), x - 50, y + 12);
+    ctx.fillText(String(c.title || 'Card').slice(0, 18), x - HW + 9, y - HH + 18);
+
+    ctx.fillStyle = 'rgba(236,230,220,0.65)';
+    ctx.font = '10px "Instrument Serif", serif';
+    const words = String(c.body || '').split(/\s+/).filter(Boolean);
+    let line1 = '', line2 = '';
+    words.forEach(w => {
+      if ((line1 + ' ' + w).trim().length <= 24 && !line2) line1 = (line1 + ' ' + w).trim();
+      else if ((line2 + ' ' + w).trim().length <= 24) line2 = (line2 + ' ' + w).trim();
+    });
+    if (line1) ctx.fillText(line1, x - HW + 9, y - HH + 42);
+    if (line2) ctx.fillText(line2, x - HW + 9, y - HH + 58);
   });
 }
 
@@ -12404,6 +12443,16 @@ function zettelDrawNodeMap() {
     _g(c);
     if (c === 'map') setTimeout(() => zettelRender(), 40);
   };
+  const onResize = () => {
+    if (typeof D !== 'undefined' && D.chamber === 'map' && _zkMode === 'map') {
+      setTimeout(() => { zettelInitCanvas(); zettelDrawNodeMap(); }, 80);
+    }
+    if (typeof D !== 'undefined' && D.chamber === 'wiring' && typeof resizeNodalCanvas === 'function') {
+      setTimeout(() => { resizeNodalCanvas(); if (typeof drawNodal === 'function') drawNodal(); }, 100);
+    }
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
   if (document.readyState !== 'loading') setTimeout(() => zettelRender(), 60);
   else document.addEventListener('DOMContentLoaded', () => zettelRender());
 })();
